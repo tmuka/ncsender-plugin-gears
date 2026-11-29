@@ -37,14 +37,17 @@ function run(gcode) {
 
 test('nothing below Total Depth, no rapids at depth, Z never faster than the Plunge Rate', () => {
   for (const o of [base, { ...base, job: 'both' }, { ...base, job: 'frame' }, { ...base, gears: { A: { teeth: 12, bore: 3.175, holes: 0 }, B: base.gears.B }, module: 4 }, { ...base, gears: { A: { teeth: 36, bore: 12.7, boreShape: 'hex', holes: 5 }, B: base.gears.B } },
-    { ...base, direction: 'climb', gears: { A: { teeth: 36, bore: 14, boreShape: 'dflat', flat: 12, holes: 5 }, B: { teeth: 18, bore: 10, boreShape: 'keyway', keyWidth: 3.3, keyDepth: 1.5 } }, job: 'both' }]) {
+    { ...base, direction: 'climb', gears: { A: { teeth: 36, bore: 14, boreShape: 'dflat', flat: 12, holes: 5 }, B: { teeth: 18, bore: 10, boreShape: 'keyway', keyWidth: 3.3, keyDepth: 1.5 } }, job: 'both' },
+    // A fast feed (a big bit on a fast machine) with a slow plunge: the 5 degree ramps slow down too.
+    { ...base, feedRate: 6000, plungeFeedRate: 300, job: 'both' }]) {
     const r = GC.generate(o);
     assert.deepEqual(r.problems, []);
     for (const m of run(r.gcode)) {
       assert.ok(m.z >= -o.depth - 1e-6, m.line);
       if (m.g === 0) assert.ok(m.z >= 0 || (m.x === m.x0 && m.y === m.y0), 'rapid at depth: ' + m.line);
       if (m.g > 0 && m.z < m.z0 - 1e-6 && m.z < 0) {
-        const zSpeed = m.f * (m.z0 - m.z) / Math.hypot(m.len, m.z0 - m.z);
+        // Less the 0.001 mm Z is written to: a ramp's 0.05 mm pieces round by up to 10 %.
+        const zSpeed = m.f * Math.max(0, m.z0 - m.z - 0.001) / Math.hypot(m.len, m.z0 - m.z);
         assert.ok(zSpeed <= o.plungeFeedRate * 1.02, `Z at ${zSpeed.toFixed(0)} on ${m.line}`);
       }
     }

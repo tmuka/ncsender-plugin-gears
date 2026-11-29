@@ -10,6 +10,8 @@
   spindle minimum of 12000 RPM or less, 1/8" and 1/4" bits with one or two flutes get
   the same numbers as before, except foam on Aggressive (a little slower: its pass is deeper than the bit).
   Feed Rate now takes up to 50000 mm/min, so a fast machine's suggested feed is never refused. As QuickCut's (0.2.7).
+  Ramps and helixes never bring Z down faster than the Plunge Rate, gentle ones included (at a fast feed, a 5 degree
+  ramp could).
 
 ## 0.7.8: Fits your machine or stock
 
