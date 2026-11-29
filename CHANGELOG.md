@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **- and + buttons, unit-input library v0.1.8:** a touch that starts on a button and turns into a scroll no longer
+  steps the value, a read-only field's buttons are hidden, and screen readers name each button after its field
+  ("Increase Bit Diameter").
+
 ## 0.7.8: Fits your machine or stock
 
 - **Parts fit the machine or your stock.** Every layout is checked against the machine's travel (`$130`, `$131`),
