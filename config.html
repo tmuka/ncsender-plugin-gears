@@ -140,6 +140,8 @@
   .gr-tool-name-link:hover, .gr-tool-name-link:focus-visible { color: color-mix(in srgb, var(--color-accent) 55%, var(--color-text-primary)); }
   .gr-error { color: #ff6b6b; font-size: 0.78rem; font-weight: 500; line-height: 1.3; }
   .gr-hint { font-size: 0.82rem; color: var(--color-text-secondary); }
+  /* Stock: the switch and the travel line up with the fields' boxes. */
+  .gr-stock-switch, .gr-travel-say { justify-content: flex-end; padding-bottom: 8px; }
   .gr-hint b { color: var(--color-text-primary); font-weight: 600; }
   .gr-link { color: var(--color-accent); cursor: pointer; text-decoration: underline; }
   .gr-solutions { display: flex; flex-direction: column; gap: 6px; }
@@ -680,9 +682,7 @@
         </div>
 
         <div class="gr-card">
-          <div class="gr-card-head"><h4 class="gr-card-title">Cut</h4>
-            <div class="gr-right"><label class="gr-switch" title="Off: Auto, the layout fits the machine&rsquo;s travel ($130, $131) and the picture shows the stock it takes. On: type the stock you have; the layout must fit on it, turned a quarter if that&rsquo;s what fits."><input type="checkbox" id="gr-stock-on"> Set Stock Size</label></div>
-          </div>
+          <div class="gr-card-head"><h4 class="gr-card-title">Cut</h4></div>
           <div class="gr-row gr-row-4">
             <div class="gr-field"><label for="gr-job">Cut</label>
               <select class="gr-select" id="gr-job"><option value="both">Both Gears</option><option value="A">Gear A</option><option value="B" id="gr-job-b">Gear B</option><option value="ring" hidden>The Ring</option><option value="carrier" hidden>The Carrier Plate</option></select></div>
@@ -692,10 +692,12 @@
               <select class="gr-select" id="gr-direction" title="Conventional is gentler on lighter machines; Climb can leave a cleaner edge on a rigid one."><option value="conventional">Conventional</option><option value="climb">Climb</option></select></div>
             <div class="gr-field"><label for="gr-gap">Gap Between</label><input class="gr-input" id="gr-gap" data-unit="length" placeholder="auto" title="Both Gears: the space between the two gears where they come closest. Gear B is turned so its teeth face Gear A&rsquo;s spaces. At least the bit and a tenth, so the bit stays out of the other gear. Blank: that least gap. More: room for a screw or clamp between the gears, or a sturdier strip for their holding tabs."></div>
           </div>
-          <div class="gr-row gr-row-4" id="gr-stock-row" hidden>
-            <div class="gr-field"><label for="gr-stock-w">Stock Width</label><input class="gr-input" id="gr-stock-w" data-unit="length" title="The stock along X, left to right on the machine. The gears must fit on it (the Gear Train tab&rsquo;s too); frame holes and a carrier plate go in another board, so only the machine&rsquo;s travel limits them. At most the machine&rsquo;s X travel ($130)."></div>
+          <div id="gr-stock-slot-pair"><div class="gr-row gr-row-4 gr-stock-row" id="gr-stock-row">
+            <div class="gr-field gr-stock-switch"><label class="gr-switch" title="Off: Auto, the layout fits the machine&rsquo;s travel ($130, $131) and the picture shows the stock it takes. On: type the stock you have; the layout must fit on it, turned a quarter if that&rsquo;s what fits. One stock for the Gear Pair and Gear Train tabs."><input type="checkbox" id="gr-stock-on"> Set Stock Size</label></div>
+            <div class="gr-field"><label for="gr-stock-w">Stock Width</label><input class="gr-input" id="gr-stock-w" data-unit="length" title="The stock along X, left to right on the machine. The gears must fit on it (on the Gear Pair and Gear Train tabs alike); frame holes and a carrier plate go in another board, so only the machine&rsquo;s travel limits them. At most the machine&rsquo;s X travel ($130)."></div>
             <div class="gr-field"><label for="gr-stock-h">Stock Height</label><input class="gr-input" id="gr-stock-h" data-unit="length" title="The stock along Y, front to back on the machine. At most the machine&rsquo;s Y travel ($131)."></div>
-          </div>
+            <div class="gr-field gr-travel-say"><span class="gr-hint" id="gr-travel-say"></span></div>
+          </div></div>
           <div class="gr-hint" id="gr-origin-say"></div>
           <svg class="gr-layout" id="gr-layout-pair" preserveAspectRatio="xMidYMid meet" aria-label="What the program cuts, seen from above"></svg>
           <div class="gr-layout-say" id="gr-layout-say-pair"></div>
@@ -791,6 +793,7 @@
           <div class="gr-row gr-row-2">
             <div class="gr-field"><label for="gt-job">Cut</label><select class="gr-select" id="gt-job" title="One stage&rsquo;s two gears nested (as Both Gears on the Gear Pair tab), one gear, or the frame&rsquo;s axle holes."></select></div>
           </div>
+          <div id="gr-stock-slot-train"></div>
           <div class="gr-hint" id="gt-origin-say"></div>
           <svg class="gr-layout" id="gr-layout-train" preserveAspectRatio="xMidYMid meet" aria-label="What the program cuts, seen from above"></svg>
           <div class="gr-layout-say" id="gr-layout-say-train"></div>
@@ -5150,7 +5153,7 @@ if (typeof module !== 'undefined' && module.exports) {
     var job = $('gt-job').value, mj = /^s(\d+)-(\w+)$/.exec(job);
     $('gt-origin-say').textContent = job === 'all' ? 'Every gear in one program, packed to use the least stock (Gap Between apart, the Gear Pair tab’s; the layout below shows it), the biggest first. Zero X and Y at ' +
         ($('gr-origin').value === 'front-left' ? 'the front-left corner of what’s cut' : 'the biggest gear’s center') + '. Zero Z on the top of the stock.' +
-        ($('gr-stock-on').checked ? ' Packed to fit the stock set on the Gear Pair tab’s Cut card.' : state.travel ? ' Packed to fit the machine’s travel; or set your stock’s size on the Gear Pair tab’s Cut card.' : '')
+        ($('gr-stock-on').checked ? ' Packed to fit the stock.' : state.travel ? ' Packed to fit the machine’s travel.' : '')
       : job === 'frame' ? 'Zero X and Y at axle 1’s hole; the others where the picture shows them (+X right, +Y up). Total Depth and Depth of Cut are the Frame Holes tab’s. Zero Z on the top of the frame.'
       : 'Zero X and Y at ' + ($('gr-origin').value === 'front-left' ? 'the front-left corner of what’s cut' : 'the ' + (mj && mj[2] === 'driven' ? 'driven gear’s' : 'driver’s') + ' center') +
         (mj && mj[2] === 'both' ? '; the driven gear is cut to its right' : '') + ' (X0 Y0 is the Gear Pair tab’s). Zero Z on the top of the stock.';
@@ -5653,11 +5656,18 @@ if (typeof module !== 'undefined' && module.exports) {
       (!typed && t ? '; the machine’s travel is ' + show(t.x) + ' × ' + show(t.y) + u : '') +
       (cuts.tabs.length ? '; the ' + cuts.tabs.length + ' orange dots are holding tabs' : '') + '.';
   }
+  // The stock's fields while Set Stock Size is on (kept in place, so the
+  // card doesn't jump); the machine's travel beside them.
+  function showStockFields() {
+    var on = $('gr-stock-on').checked, t = state.travel, u = ' ' + state.unit;
+    ['gr-stock-w', 'gr-stock-h'].forEach(function (id) { $(id).closest('.gr-field').style.visibility = on ? '' : 'hidden'; });
+    $('gr-travel-say').textContent = t ? 'Machine travel ' + show(t.x) + ' × ' + show(t.y) + u + ' ($130, $131)' : 'The machine’s travel isn’t reported: set the stock’s size to be sure it fits.';
+  }
   // Set Stock Size: its fields shown; blank ones start at what's cut now,
   // rounded up to 10 mm (half an inch), no more than the machine's travel.
   function stockSwitched() {
     var on = $('gr-stock-on').checked;
-    $('gr-stock-row').hidden = !on;
+    showStockFields();
     if (!on) return;
     var e = state.lastNote && state.lastNote.p && state.lastNote.p.res && state.lastNote.p.res.extent, t = state.travel;
     var step = state.imperial ? 12.7 : 10;
@@ -6101,7 +6111,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path', 'gr-stock-on'].forEach(function (id) { if (v && v[id] != null) $(id).checked = !!v[id]; });
     // Saved before Set Stock Size: Auto, as it was cut then.
     if (v && v['gr-stock-on'] == null) $('gr-stock-on').checked = false;
-    $('gr-stock-row').hidden = !$('gr-stock-on').checked;
+    showStockFields();
     state.pairMode = /^(teeth|ratio)$/.test($('gr-b-mode').value) ? $('gr-b-mode').value : state.pairMode || 'teeth';
     $('gt-stages').value = v && v['gt-stages'] != null ? v['gt-stages'] : '0';
     $('gt-same').checked = !!(v && v['gt-same']);
@@ -6459,6 +6469,8 @@ if (typeof module !== 'undefined' && module.exports) {
     state.view = view;
     ROOT.querySelectorAll('.gr-content').forEach(function (c) { c.classList.toggle('active', c.dataset.view === view); });
     ROOT.querySelectorAll('.gr-nav-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.view === view); });
+    // One Stock row, in the Cut card of the tab shown (Gear Pair or Gear Train).
+    if (view === 'pair' || view === 'train') { var slot = $('gr-stock-slot-' + view), row = $('gr-stock-row'); if (row.parentNode !== slot) slot.appendChild(row); }
     if (view === 'pair') updatePair();
     if (view === 'frame') drawFrame();
     if (view === 'train') updateTrain();

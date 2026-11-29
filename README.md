@@ -140,8 +140,8 @@ marble machines and kinetic art. Not for anything that could hurt someone if a t
   apart where they come closest: at least the bit's diameter and a tenth (blank), or more for a screw or clamp, or
   sturdier tabs. Or either one alone; X0 Y0 at the gear's center or the front-left corner of the cuts.
 - **Fits your machine or your stock.** Every layout (a pair, a rack or ring, a planetary set, all a train's gears,
-  the frame holes) must fit the machine's travel (`$130` × `$131`). Cut's **Set Stock Size** switch takes the stock
-  you have instead (**Stock Width** along X, **Stock Height** along Y, no more than the travel). What doesn't fit
+  the frame holes) must fit the machine's travel (`$130` × `$131`). **Set Stock Size**, on the Cut card of the Gear Pair and Gear Train tabs
+  (one stock for both, the machine's travel shown beside it), takes the stock you have instead (**Stock Width** along X, **Stock Height** along Y, no more than the travel). What doesn't fit
   as laid out is turned a quarter (Gear B above Gear A) when that fits; all of a train's gears are packed into it.
   When nothing fits, the footer says how big the cut is and what would fit (one part at a time, or a smaller
   tooth size). The picture of the cuts shows the stock and its size.
@@ -202,7 +202,7 @@ marble machines and kinetic art. Not for anything that could hurt someone if a t
   biggest gear, and it warns when a gear reaches another axle's shaft (the frame isn't drilled for such a
   train). Fold it by dragging the axles, typing each stage's angle, or **Fold Compact** (the smallest fold with no
   shaft hit); **Last Axle on the First** finds two stages whose last axle lands back on the first (same center,
-  one frame hole; that gear is bored to a **Tube Ø** to turn on a tube over the shaft); **Presets** for clocks, a slow crank and a spinner. Cut all the gears in one program (packed to use the least stock, within the machine's travel or the stock set on the Gear Pair tab), a stage's
+  one frame hole; that gear is bored to a **Tube Ø** to turn on a tube over the shaft); **Presets** for clocks, a slow crank and a spinner. Cut all the gears in one program (packed to use the least stock, within the machine's travel or the stock set on its Cut card), a stage's
   two gears nested, one gear, or the frame's axle holes where the layout puts them. Tooth size, bit, feeds and depth are the Gear Pair tab's.
 - **Help with pictures:** the ideas drawn from the plugin's own geometry, most of them moving: a tooth close up,
   gears meshing (and not, at different sizes), measuring a gear, a planetary set, a gear train, a clock's motion

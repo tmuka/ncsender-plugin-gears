@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Parts fit the machine or your stock.** Every layout is checked against the machine's travel (`$130`, `$131`),
-  or, with Cut's new **Set Stock Size** switch, against a **Stock Width** × **Stock Height** you type (− and +
+  or, with the new **Set Stock Size** switch on the Gear Pair and Gear Train tabs' Cut cards (one stock for both, the
+  machine's travel shown beside it), against a **Stock Width** × **Stock Height** you type (− and +
   buttons, at most the travel; saved with the settings and in the program's `(GR1 ...)` lines). A pair, rack, ring,
   planetary set or frame that doesn't fit as laid out is turned a quarter, and the program says so, when that fits.
   A train's All Gears and a planetary set's spares are packed inside it. When nothing fits, the footer gives the size
