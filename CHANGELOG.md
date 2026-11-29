@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.8: Fits your machine or stock
 
 - **Parts fit the machine or your stock.** Every layout is checked against the machine's travel (`$130`, `$131`),
   or, with the new **Set Stock Size** switch on the Gear Pair and Gear Train tabs' Cut cards (one stock for both, the
