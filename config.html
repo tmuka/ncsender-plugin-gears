@@ -6677,13 +6677,31 @@ if (typeof module !== 'undefined' && module.exports) {
       // A field still being typed in is done (the buttons take no focus): its units converted, its errors shown.
       var a = document.activeElement;
       if (a && a !== el && a.classList && a.classList.contains('gr-input')) a.blur();
+      pressed = { el: el, text: el.value, touched: el.dataset.touched, feedsAuto: state.feedsAuto };
       blankStart(el);
+      pressed.start = el.value;
       el.dataset.touched = '1';
       if (FEED_FIELDS.test(el.id)) state.feedsAuto = false;
     }
+    // A touch that turns into a scroll: the library puts back the value it saw
+    // at the press (a blank's start, filled in above). Back to the blank, and
+    // untouched, with the feeds still automatic, when nothing stepped since.
+    var pressed = null;
+    ROOT.addEventListener('pointercancel', function () {
+      var p = pressed;
+      pressed = null;
+      if (p) setTimeout(function () {
+        if (p.el.value !== p.start) return;
+        if (p.touched == null) delete p.el.dataset.touched; else p.el.dataset.touched = p.touched;
+        state.feedsAuto = p.feedsAuto;
+        if (p.el.value !== p.text) { p.el.value = p.text; p.el.dispatchEvent(new Event('input', { bubbles: true })); }
+        refreshSteppers();
+      }, 0);
+    }, true);
+    ROOT.addEventListener('pointerup', function () { pressed = null; }, true);
     ROOT.addEventListener('pointerdown', function (e) { if (e.button === 0) before(e); }, true);
     // A click with no press (a keyboard on the button, a screen reader): the library steps once.
-    ROOT.addEventListener('click', function (e) { if (e.detail === 0) before(e); }, true);
+    ROOT.addEventListener('click', function (e) { if (e.detail === 0) { before(e); pressed = null; } }, true);
     steppers = NcUnitInput.wireSteppers(ROOT, { selector: stepperSelector(), imperial: function () { return state.imperial; }, stepOf: stepOf });
   }
   // The stages are drawn again and again: their new fields get buttons too.
