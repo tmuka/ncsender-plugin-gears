@@ -12,6 +12,9 @@
   Feed Rate now takes up to 50000 mm/min, so a fast machine's suggested feed is never refused. As QuickCut's (0.2.7).
   Ramps and helixes never bring Z down faster than the Plunge Rate, gentle ones included (at a fast feed, a 5 degree
   ramp could).
+- **- and + buttons, unit-input library v0.1.8:** a touch that starts on a button and turns into a scroll no longer
+  steps the value, a read-only field's buttons are hidden, and screen readers name each button after its field
+  ("Increase Bit Diameter").
 
 ## 0.7.8: Fits your machine or stock
 
