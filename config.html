@@ -140,6 +140,8 @@
   .gr-tool-name-link:hover, .gr-tool-name-link:focus-visible { color: color-mix(in srgb, var(--color-accent) 55%, var(--color-text-primary)); }
   .gr-error { color: #ff6b6b; font-size: 0.78rem; font-weight: 500; line-height: 1.3; }
   .gr-hint { font-size: 0.82rem; color: var(--color-text-secondary); }
+  /* Stock: the switch and the travel line up with the fields' boxes. */
+  .gr-stock-switch, .gr-travel-say { justify-content: flex-end; padding-bottom: 8px; }
   .gr-hint b { color: var(--color-text-primary); font-weight: 600; }
   .gr-link { color: var(--color-accent); cursor: pointer; text-decoration: underline; }
   .gr-solutions { display: flex; flex-direction: column; gap: 6px; }
@@ -690,6 +692,12 @@
               <select class="gr-select" id="gr-direction" title="Conventional is gentler on lighter machines; Climb can leave a cleaner edge on a rigid one."><option value="conventional">Conventional</option><option value="climb">Climb</option></select></div>
             <div class="gr-field"><label for="gr-gap">Gap Between</label><input class="gr-input" id="gr-gap" data-unit="length" placeholder="auto" title="Both Gears: the space between the two gears where they come closest. Gear B is turned so its teeth face Gear A&rsquo;s spaces. At least the bit and a tenth, so the bit stays out of the other gear. Blank: that least gap. More: room for a screw or clamp between the gears, or a sturdier strip for their holding tabs."></div>
           </div>
+          <div id="gr-stock-slot-pair"><div class="gr-row gr-row-4 gr-stock-row" id="gr-stock-row">
+            <div class="gr-field gr-stock-switch"><label class="gr-switch" title="Off: Auto, the layout fits the machine&rsquo;s travel ($130, $131) and the picture shows the stock it takes. On: type the stock you have; the layout must fit on it, turned a quarter if that&rsquo;s what fits. One stock for the Gear Pair and Gear Train tabs."><input type="checkbox" id="gr-stock-on"> Set Stock Size</label></div>
+            <div class="gr-field"><label for="gr-stock-w">Stock Width</label><input class="gr-input" id="gr-stock-w" data-unit="length" title="The stock along X, left to right on the machine. The gears must fit on it (on the Gear Pair and Gear Train tabs alike); frame holes and a carrier plate go in another board, so only the machine&rsquo;s travel limits them. At most the machine&rsquo;s X travel ($130)."></div>
+            <div class="gr-field"><label for="gr-stock-h">Stock Height</label><input class="gr-input" id="gr-stock-h" data-unit="length" title="The stock along Y, front to back on the machine. At most the machine&rsquo;s Y travel ($131)."></div>
+            <div class="gr-field gr-travel-say"><span class="gr-hint" id="gr-travel-say"></span></div>
+          </div></div>
           <div class="gr-hint" id="gr-origin-say"></div>
           <svg class="gr-layout" id="gr-layout-pair" preserveAspectRatio="xMidYMid meet" aria-label="What the program cuts, seen from above"></svg>
           <div class="gr-layout-say" id="gr-layout-say-pair"></div>
@@ -785,6 +793,7 @@
           <div class="gr-row gr-row-2">
             <div class="gr-field"><label for="gt-job">Cut</label><select class="gr-select" id="gt-job" title="One stage&rsquo;s two gears nested (as Both Gears on the Gear Pair tab), one gear, or the frame&rsquo;s axle holes."></select></div>
           </div>
+          <div id="gr-stock-slot-train"></div>
           <div class="gr-hint" id="gt-origin-say"></div>
           <svg class="gr-layout" id="gr-layout-train" preserveAspectRatio="xMidYMid meet" aria-label="What the program cuts, seen from above"></svg>
           <div class="gr-layout-say" id="gr-layout-say-train"></div>
@@ -3226,7 +3235,8 @@ if (typeof module !== 'undefined' && module.exports) {
       W = w0; H = h0;
     });
     // Never worse than the rows.
-    var rows = packRows(items, gap, width), rb = boxOf(rows.map(function (q) { return { x: q.x, y: q.y, ra: items.filter(function (i) { return i.key === q.key; })[0].ra }; }));
+    // (The rows' width is the circles' own: the cut outside them, edge, on top.)
+    var rows = packRows(items, gap, width > 0 ? Math.max(1e-6, width - 2 * edge) : width), rb = boxOf(rows.map(function (q) { return { x: q.x, y: q.y, ra: items.filter(function (i) { return i.key === q.key; })[0].ra }; }));
     var rowsArea = (rb.x1 - rb.x0) * (rb.y1 - rb.y0);
     if (!best || rowsArea < best.area - 1e-6) return rows;
     // Biggest at (0, 0) and first, as the rows have it.
@@ -3259,7 +3269,7 @@ if (typeof module !== 'undefined' && module.exports) {
       p.which = keys;
       // Given places (a planetary set's sun and planets inside its ring), or packed.
       if (o.many.every(function (g) { return g.x != null && g.y != null; })) o.many.forEach(function (g, i) { placed.push({ key: keys[i], x: g.x, y: g.y, turn: g.turn || 0 }); });
-      else packCircles(keys.map(function (k) { return { key: k, ra: p.info[k].basics.ra }; }), o.gap > 0 ? o.gap : gapMinimum(o.bitDiameter), o.bitDiameter, o.sheetWidth, o.sheetHeight).forEach(function (q) { placed.push({ key: q.key, x: q.x, y: q.y, turn: 0 }); });
+      else packCircles(keys.map(function (k) { return { key: k, ra: p.info[k].basics.ra }; }), o.gap > 0 ? o.gap : gapMinimum(o.bitDiameter), o.bitDiameter, o.sheetWidth || (o.area && o.area.w), o.sheetHeight || (o.area && o.area.h)).forEach(function (q) { placed.push({ key: q.key, x: q.x, y: q.y, turn: 0 }); });
     }
     // Gear A at (0, 0), B beside it in +X, Gap Between apart where they
     // come closest (blank: the least, gapMinimum): two gears nested (B
@@ -3317,8 +3327,20 @@ if (typeof module !== 'undefined' && module.exports) {
     });
     holes.forEach(function (h) { grow(h.x, h.y, h.diameter / 2); });
     placed.forEach(function (pl) { pl.holes.forEach(function (h) { grow(h.x, h.y, h.reach || h.diameter / 2); }); });
+    // The area it must fit (o.area: the stock, else the machine's travel):
+    // as laid out, else the whole layout turned a quarter (+X becomes +Y);
+    // else a problem that says what would fit.
+    var turned = false, fit = o.area ? fitArea(ext, o.area, placed, p, o, nameOf) : null;
+    if (fit && fit.problem) return { problems: [fit.problem], notes: p.notes, gcode: null };
+    if (fit && fit.turned) {
+      turned = true;
+      ext = { x0: -ext.y1, x1: -ext.y0, y0: ext.x0, y1: ext.x1 };
+    }
     var sx = 0, sy = 0;
     if (o.origin === 'front-left') { sx = -ext.x0; sy = -ext.y0; }
+    // Turned: written as laid out with no shift, then turned and shifted.
+    var tsx = sx, tsy = sy;
+    if (turned) { sx = 0; sy = 0; }
     var unitNote = o.imperial ? 'The program is in mm; G20 at the end sets inches again' : '';
     if (o.many) L.push(comment('Gears: ' + (o.manyTitle || 'a gear train') + ', ' + o.many.length + ' gears: ' + o.many.map(function (g) { return g.body.teeth; }).join(', ') + ' teeth'));
     else L.push(comment('Gears: ' + (o.job === 'frame' ? 'frame holes' : p.which.map(function (k) { return (k === 'B' && p.rack ? 'a rack of ' : k === 'B' && p.ring ? 'a ring gear of ' : 'Gear ' + k + ' ') + o.gears[k].teeth + ' teeth'; }).join(', '))));
@@ -3334,6 +3356,7 @@ if (typeof module !== 'undefined' && module.exports) {
     L.push(comment('Z0: the top of the stock. X0 Y0: ' + (o.origin === 'front-left' ? 'the front-left corner of the cuts' : (o.job === 'frame' ? (o.axles ? 'axle hole 1' : 'axle hole A') : p.which[0] === 'B' && p.rack ? 'the rack’s middle' : (o.many ? (function () { var at0 = placed.filter(function (q) { return Math.abs(q.x) < 1e-6 && Math.abs(q.y) < 1e-6; }).pop() || placed[0]; return nameOf(at0.key); })() : nameOf(p.which[0])) + '’s center'))));
     L.push(comment('Bit ' + o.bitDiameter + ' mm, feed ' + o.feedRate + ' mm/min, plunge ' + o.plungeFeedRate + ' mm/min, ' + o.spindleRpm + ' RPM'));
     if (unitNote) L.push(comment(unitNote));
+    if (turned) L.push(comment('Turned a quarter to fit ' + (o.area.stock ? 'the stock' : 'the machine travel') + ', ' + (+o.area.w.toFixed(1)) + 'x' + (+o.area.h.toFixed(1)) + ' mm'));
     p.notes.forEach(function (n) { L.push(comment('Note: ' + n)); });
     L.push('');
     L.push('G21 ; mm');
@@ -3413,8 +3436,66 @@ if (typeof module !== 'undefined' && module.exports) {
     if (o.spindleRpm > 0) L.push('M5');
     if (o.imperial) L.push('G20 ; Back to inches');
     L.push('M30');
-    return { problems: [], notes: p.notes, gcode: L.join('\n') + '\n', parts: parts, holes: holes, pair: p.pair, info: p.info,
+    var text = L.join('\n') + '\n';
+    if (turned) {
+      var tp = function (q) { return { x: -q.y + tsx, y: q.x + tsy }; };
+      text = turnProgram(text, tsx, tsy);
+      parts = parts.map(function (q) { var c = tp(q); return Object.assign({}, q, { x: c.x, y: c.y, turn: (q.turn || 0) + Math.PI / 2, path: q.path.map(tp) }); });
+      holes = holes.map(function (h) { var c = tp(h); return Object.assign({}, h, { x: c.x, y: c.y }); });
+      sx = tsx; sy = tsy;
+    }
+    return { problems: [], notes: p.notes, gcode: text, parts: parts, holes: holes, pair: p.pair, info: p.info, turned: turned,
              extent: { x0: ext.x0 + sx, y0: ext.y0 + sy, x1: ext.x1 + sx, y1: ext.y1 + sy } };
+  }
+
+  // Whether the cuts (ext, mm) fit area { w, h, name }: { turned } when
+  // only turned a quarter, { problem } when neither; null as laid out.
+  // The problem names what would fit: a smaller part or one at a time.
+  function fitArea(ext, area, placed, p, o, nameOf) {
+    var w = ext.x1 - ext.x0, h = ext.y1 - ext.y0, e = 1e-6;
+    var inside = function (a, b) { return a <= area.w + e && b <= area.h + e; };
+    if (!(area.w > 0 && area.h > 0) || inside(w, h)) return null;
+    if (inside(h, w)) return { turned: true };
+    var mm = function (v) { return (+v.toFixed(1)) + ' mm'; };
+    var say = 'the cut is ' + mm(w) + ' x ' + mm(h) + ', more than ' + area.name + ' (' + mm(area.w) + ' x ' + mm(area.h) + '), even turned a quarter';
+    // Each part on its own, with the cut outside it.
+    var big = null;
+    placed.forEach(function (pl) {
+      var b = p.info[pl.key].basics, pw, ph;
+      if (pl.key === 'B' && p.rack) { pw = b.length + 2 * o.bitDiameter; ph = b.top - b.bottom + 2 * o.bitDiameter; }
+      else pw = ph = 2 * (b.ra + o.bitDiameter);
+      var fits = inside(pw, ph) || inside(ph, pw);
+      if (!fits && (!big || pw * ph > big.w * big.h)) big = { w: pw, h: ph, name: pl.key === 'B' && p.rack ? 'the rack' : nameOf(pl.key) };
+    });
+    if (big) say += ': ' + big.name + ' alone is ' + mm(big.w) + ' x ' + mm(big.h) + ' with the cut round it; a smaller tooth size or fewer teeth';
+    else if (placed.length > 1) say += ': each part fits on its own, so cut them one at a time (Cut)';
+    return { problem: say };
+  }
+
+  // A program turned a quarter turn about X0 Y0 (x, y -> -y, x), then
+  // shifted by (sx, sy): every X Y (both written, modal ones filled in) and
+  // I J (offsets: turned only). G53 lines (machine coordinates) and
+  // comments stay. G2 and G3 keep their way round: a turn doesn't mirror.
+  function turnProgram(text, sx, sy) {
+    var x = 0, y = 0;
+    return text.split('\n').map(function (line) {
+      if (!line || line.charAt(0) === '(' || /\bG53\b/.test(line) || !/[XYIJ]/.test(line.split(/[;(]/)[0])) return line;
+      var cut = line.search(/[;(]/), code = cut < 0 ? line : line.slice(0, cut), rest = cut < 0 ? '' : line.slice(cut);
+      var words = code.trim().split(/\s+/), X = null, Y = null, I = null, J = null, out = [], at = -1, atIJ = -1;
+      words.forEach(function (wd) {
+        var c = wd.charAt(0), v = +wd.slice(1);
+        if (c === 'X' || c === 'Y') { if (c === 'X') X = v; else Y = v; if (at < 0) { at = out.length; out.push(null); } }
+        else if (c === 'I' || c === 'J') { if (c === 'I') I = v; else J = v; if (atIJ < 0) { atIJ = out.length; out.push(null); } }
+        else out.push(wd);
+      });
+      if (at >= 0) {
+        if (X != null) x = X;
+        if (Y != null) y = Y;
+        out[at] = 'X' + f4(-y + sx) + ' Y' + f4(x + sy);
+      }
+      if (atIJ >= 0) out[atIJ] = 'I' + f4(-(J || 0)) + ' J' + f4(I || 0);
+      return out.join(' ') + (rest ? ' ' + rest : '');
+    }).join('\n');
   }
 
   // ncSender's $SAFEZ raises Z to the Safe Z setting, in machine coordinates
@@ -3453,7 +3534,7 @@ if (typeof module !== 'undefined' && module.exports) {
   var ROOT = document.querySelector('.gr-wrapper');
 
   var state = { imperial: false, unit: 'mm', safeZHeightMm: null, safeZCommand: false, maxFeedMm: null, machineAccelMm: null, spindleMax: null, spindleMin: null,
-                view: 'pair', feedsAuto: false, turn: 0, animating: false, cache: {}, written: {}, filled: {}, size: null, travel: null,
+                view: 'pair', feedsAuto: false, turn: 0, animating: false, animateWanted: !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches), cache: {}, written: {}, filled: {}, size: null, travel: null,
                 sets: initialConfig && Array.isArray(initialConfig.sets) ? initialConfig.sets.filter(function (x) { return x && x.name && x.v; }) : [],
                 standard: initialConfig && initialConfig.standard && initialConfig.standard.module > 0 ? initialConfig.standard : null };
   var K = function () { return state.imperial ? 25.4 : 1; };
@@ -3474,7 +3555,7 @@ if (typeof module !== 'undefined' && module.exports) {
     'gr-holes-a': ['whole', 0, 24, 'Gear A Lightening Holes', 5], 'gr-holes-b': ['whole', 0, 24, 'Gear B Lightening Holes', 0],
     'gr-depth': ['length', 0.05, 200, 'Total Depth', 12.5], 'gr-step': ['length', 0.05, 50, 'Depth of Cut', null],
     'gr-tabs': ['whole', 1, 12, 'Tabs', 3], 'gr-tab-w': ['length', 0.5, 50, 'Tab Width', 4], 'gr-tab-h': ['length', 0.1, 50, 'Tab Height', 1.5],
-    'gr-gap': ['length', 0, 200, 'Gap Between', null],
+    'gr-gap': ['length', 0, 200, 'Gap Between', null], 'gr-stock-w': ['length', 10, 10000, 'Stock Width', null], 'gr-stock-h': ['length', 10, 10000, 'Stock Height', null],
     'gr-frame-a': ['length', 0, 500, 'Axle Hole A', null], 'gr-frame-b': ['length', 0, 500, 'Axle Hole B', null],
     'gr-frame-depth': ['length', 0.05, 200, 'Total Depth', 19], 'gr-frame-step': ['length', 0.05, 50, 'Depth of Cut', null],
     'gt-ratio': ['count', 0.001, 100000, 'Ratio', 12], 'gt-min': ['whole', 6, 400, 'Fewest Teeth', 8], 'gt-max': ['whole', 6, 400, 'Most Teeth', 72],
@@ -3538,6 +3619,8 @@ if (typeof module !== 'undefined' && module.exports) {
       if (id === 'gr-delay' && state.spindleOnDelayS) return;
       var optional = /^gr-(clearance|gap|frame-[ab]|flat-[ab]|keyw-[ab]|keyd-[ab]|cd|spoke-w|design-ratio|design-od|pl-ratio|match-teeth|match-od|fit-w|fit-h|board)$|^gt-ratio$/.test(id) || (id === 'gr-ratio' && $('gr-b-mode').value !== 'ratio');
       if (id === 'gr-ratio' && $('gr-b-mode').value !== 'ratio') { s[id] = v; return; }
+      // Stock size: only checked when it's set (Auto takes the machine's travel).
+      if (/^gr-stock-[wh]$/.test(id) && !$('gr-stock-on').checked) return;
       // Named as the menus on their labels say: Gear A Spokes, Gear A D Bore...
       var nm = f[3], km = /^gr-(holes|bore)-([ab])$/.exec(id);
       var sp = isRack() ? 'Rack' : isRing() ? 'Ring' : null;
@@ -3560,10 +3643,11 @@ if (typeof module !== 'undefined' && module.exports) {
         // place of a higher field limit: max rates ($110/$111, $112), Z travel
         // ($132), the spindle's range ($30/$31; 0 starts none).
         var lim = id === 'gr-feed' ? [state.maxFeedMm, 'the machine\u2019s max feed ($110/$111)'] : id === 'gr-plunge' ? [state.maxPlungeMm, 'the machine\u2019s max Z rate ($112)']
-          : id === 'gr-depth' ? [state.zTravelMm, 'the machine\u2019s Z travel ($132)'] : null;
+          : id === 'gr-depth' ? [state.zTravelMm, 'the machine\u2019s Z travel ($132)']
+          : id === 'gr-stock-w' && state.travel ? [state.travel.x, 'the machine\u2019s X travel ($130)'] : id === 'gr-stock-h' && state.travel ? [state.travel.y, 'the machine\u2019s Y travel ($131)'] : null;
         // Said rounded down, so the number shown is one that's accepted.
         var dn = function (x, d) { var q = Math.pow(10, d); return Math.floor(x * q + 1e-9) / q; };
-        if (lim && lim[0] > 0 && v > lim[0] + 0.5) errs[id] = f[3] + ' is more than ' + lim[1] + ', ' + dn(lim[0] / K(), f[0] === 'feed' ? (state.imperial ? 1 : 0) : (state.imperial ? 4 : 3)) + u;
+        if (lim && lim[0] > 0 && v > lim[0] + (/^gr-stock-/.test(id) ? 1e-6 : 0.5)) errs[id] = f[3] + ' is more than ' + lim[1] + ', ' + dn(lim[0] / K(), f[0] === 'feed' ? (state.imperial ? 1 : 0) : (state.imperial ? 4 : 3)) + u;
         if (id === 'gr-rpm' && v > 0 && state.spindleMax > 0 && v > state.spindleMax) errs[id] = f[3] + ' is more than the spindle\u2019s max ($30), ' + state.spindleMax;
         else if (id === 'gr-rpm' && v > 0 && state.spindleMin > 0 && v < state.spindleMin) errs[id] = f[3] + ' is less than the spindle\u2019s min ($31), ' + state.spindleMin + ' (0: no spindle)';
       }
@@ -3626,8 +3710,16 @@ if (typeof module !== 'undefined' && module.exports) {
       toolNumber: bitToolNumber(), machineAccelMm: state.machineAccelMm, bitCut: bitCutKind(),
       frame: { A: s['gr-frame-a'], B: s['gr-frame-b'] },
       origin: job === 'frame' ? 'center' : $('gr-origin').value, direction: $('gr-direction').value, gap: s['gr-gap'],
-      imperial: state.imperial, safeZHeightMm: state.safeZHeightMm, safeZCommand: state.safeZCommand, stepoverPct: 40, holeCut: $('gr-hole-cut').value
+      imperial: state.imperial, safeZHeightMm: state.safeZHeightMm, safeZCommand: state.safeZCommand, stepoverPct: 40, holeCut: $('gr-hole-cut').value,
+      area: stockArea(s, job)
     };
+  }
+  // What the cuts must fit on (mm): the stock typed in (Set Stock Size), else
+  // the machine's travel ($130, $131) when the controller reports it, else nothing.
+  // Frame holes and the carrier plate go in another board: the travel only.
+  function stockArea(s, job) {
+    if ($('gr-stock-on').checked && job !== 'frame' && job !== 'carrier') return s['gr-stock-w'] > 0 && s['gr-stock-h'] > 0 ? { w: s['gr-stock-w'], h: s['gr-stock-h'], name: 'the stock', stock: true } : null;
+    return state.travel ? { w: state.travel.x, h: state.travel.y, name: 'the machine\u2019s travel ($130, $131)' } : null;
   }
 
   // Errors shown once a field is left or on Generate, cleared as soon as
@@ -4122,7 +4214,7 @@ if (typeof module !== 'undefined' && module.exports) {
     var outside = pieces.filter(function (q) { return !at[q.key]; }), ringAt = { x: 0, y: 0 };
     if (outside.length && R.basics) {
       var packed = GC.packCircles([{ key: 'R', ra: R.basics.rOut }].concat(outside.map(function (q) { return { key: q.key, ra: q.ra }; })), gap, s['gr-bit'],
-        state.travel ? state.travel.x - 2 * s['gr-bit'] : null, state.travel ? state.travel.y - 2 * s['gr-bit'] : null);
+        o.area ? o.area.w : null, o.area ? o.area.h : null);
       packed.forEach(function (q) { if (q.key === 'R') ringAt = q; else at[q.key] = q; });
       nest.inside.forEach(function (q) { at[q.key] = { x: q.x + ringAt.x, y: q.y + ringAt.y }; });
     }
@@ -4628,6 +4720,7 @@ if (typeof module !== 'undefined' && module.exports) {
       drag = null;
       state.dragging = false;
       d0.el.classList.remove('gr-dragging');
+      setTimeout(resumeAnimate, 0);
       if (!d0.moved) {
         if (d0.name === 'od' && $('gr-design-by').value !== 'size') { $('gr-design-by').value = 'size'; fitLabelSelects(); updatePair(); }
         var f = $(d0.name === 'cd' ? 'gr-cd' : 'gr-design-od');
@@ -4814,11 +4907,21 @@ if (typeof module !== 'undefined' && module.exports) {
     if (gA) gA.setAttribute('transform', 'rotate(' + (-a).toFixed(3) + ')');
     if (gB) gB.setAttribute('transform', 'rotate(' + (-(180 + 180 / zB - a * zA / zB)).toFixed(3) + ')');
   }
+  // Animate is on when the dialog opens (not under reduced motion): the
+  // gears turn until Stop. A drag or another tab pauses it; it carries on
+  // after, unless Stop was pressed (state.animateWanted).
+  function animateClick() { state.animateWanted = !state.animating; animate(); }
+  function resumeAnimate() {
+    if (state.animateWanted && !state.animating && !state.dragging && (state.view === 'pair' || state.view === 'train') && document.body.contains(ROOT)) animate();
+  }
   function animate() {
     state.animating = !state.animating;
     $('gr-animate').textContent = $('gt-animate').textContent = state.animating ? 'Stop' : 'Animate';
-    var prev = null;
+    // One loop at a time: a loop stopped and restarted in one frame (a tab
+    // switch) ends when its frame comes, rather than running beside the new one.
+    var prev = null, id = state.animId = (state.animId || 0) + 1;
     var step = function (t) {
+      if (id !== state.animId) return;
       if (!state.animating || !document.body.contains(ROOT)) { state.animating = false; return; }
       if (prev != null) { state.turn = (state.turn + (t - prev) * 0.012) % 360; $('gr-turn').value = $('gt-turn').value = state.turn; spin(); }
       prev = t;
@@ -5006,8 +5109,6 @@ if (typeof module !== 'undefined' && module.exports) {
       oa.gears = { A: many[0].body, B: many[1].body };
       oa.centerDistance = null;
       oa.many = many;
-      oa.sheetWidth = state.travel ? state.travel.x - 2 * s['gr-bit'] : null;
-      oa.sheetHeight = state.travel ? state.travel.y - 2 * s['gr-bit'] : null;
       return oa;
     }
     var i = m ? Math.min(+m[1], stages.length - 1) : 0, st = stages[i], wheelDriver = st.driver > st.driven;
@@ -5093,7 +5194,8 @@ if (typeof module !== 'undefined' && module.exports) {
     trainFacts();
     var job = $('gt-job').value, mj = /^s(\d+)-(\w+)$/.exec(job);
     $('gt-origin-say').textContent = job === 'all' ? 'Every gear in one program, packed to use the least stock (Gap Between apart, the Gear Pair tab’s; the layout below shows it), the biggest first. Zero X and Y at ' +
-        ($('gr-origin').value === 'front-left' ? 'the front-left corner of what’s cut' : 'the biggest gear’s center') + '. Zero Z on the top of the stock.'
+        ($('gr-origin').value === 'front-left' ? 'the front-left corner of what’s cut' : 'the biggest gear’s center') + '. Zero Z on the top of the stock.' +
+        ($('gr-stock-on').checked ? ' Packed to fit the stock.' : state.travel ? ' Packed to fit the machine’s travel.' : '')
       : job === 'frame' ? 'Zero X and Y at axle 1’s hole; the others where the picture shows them (+X right, +Y up). Total Depth and Depth of Cut are the Frame Holes tab’s. Zero Z on the top of the frame.'
       : 'Zero X and Y at ' + ($('gr-origin').value === 'front-left' ? 'the front-left corner of what’s cut' : 'the ' + (mj && mj[2] === 'driven' ? 'driven gear’s' : 'driver’s') + ' center') +
         (mj && mj[2] === 'both' ? '; the driven gear is cut to its right' : '') + ' (X0 Y0 is the Gear Pair tab’s). Zero Z on the top of the stock.';
@@ -5225,6 +5327,7 @@ if (typeof module !== 'undefined' && module.exports) {
     var end = function () {
       if (!drag) return;
       var d0 = drag; drag = null; state.dragging = false;
+      setTimeout(resumeAnimate, 0);
       if (d0.angle != null) { $('gt-s' + d0.i + '-angle').value = d0.angle; $('gt-s' + d0.i + '-angle').dataset.touched = '1'; }
       touch();
     };
@@ -5439,7 +5542,8 @@ if (typeof module !== 'undefined' && module.exports) {
     // Nothing on Frame Holes applies to a planetary set: said first, before its fields.
     if (isPlanet() && view === 'frame') return { res: { problems: ['Frame Holes is for two gears: for a planetary set, the Gear Pair tab’s Cut › The Carrier Plate drills the sun’s axle and each planet’s'], notes: [], gcode: null }, errs: r.errs, bad: [] };
     var ids = view === 'frame' ? ['gr-bit', 'gr-feed', 'gr-plunge', 'gr-rpm', 'gr-delay', 'gr-frame-a', 'gr-frame-b', 'gr-frame-depth', 'gr-frame-step', 'gr-size', 'gr-teeth-a', 'gr-teeth-b', 'gr-bore-a', 'gr-bore-b', 'gr-cd', 'gr-ratio']
-      : Object.keys(FIELDS).filter(function (id) { return !/frame|^gt-|^gr-(board|match-|fit-)/.test(id) && ($('gr-tabs-on').checked || !/tab/.test(id)); }).concat(['gr-size']);
+      : Object.keys(FIELDS).filter(function (id) { return !/frame|^gt-|^gr-(board|match-|fit-|stock-)/.test(id) && ($('gr-tabs-on').checked || !/tab/.test(id)); }).concat(['gr-size']);
+    if ($('gr-stock-on').checked && view !== 'frame' && job !== 'carrier') ids = ids.concat(['gr-stock-w', 'gr-stock-h']);
     var bad = ids.filter(function (id) { return r.errs[id]; });
     if (bad.length) return { bad: bad, errs: r.errs };
     // The carrier plate is a board: its depth fields are the Frame Holes tab's, checked here too.
@@ -5450,11 +5554,6 @@ if (typeof module !== 'undefined' && module.exports) {
       var pp = G.planetary(o, s['gr-teeth-a'], s['gr-teeth-b'], s['gr-planets']).problems;
       if (pp.length) res = Object.assign({}, res, { problems: pp.map(function (t) { return t.charAt(0).toUpperCase() + t.slice(1); }) });
     }
-    // Bigger than the machine's travel ($130, $131): it can't be cut.
-    var e = res.extent, t = state.travel;
-    if (!res.problems.length && e && t && (e.x1 - e.x0 > t.x + 1e-6 || e.y1 - e.y0 > t.y + 1e-6)) {
-      res = Object.assign({}, res, { problems: ['the cut is ' + show(e.x1 - e.x0) + ' × ' + show(e.y1 - e.y0) + ' ' + state.unit + ', more than the machine’s travel (' + show(t.x) + ' × ' + show(t.y) + ' ' + state.unit + ')'] });
-    }
     return { res: res, errs: r.errs, bad: [] };
   }
   // The Gear Train tab's program, for the Cut picked.
@@ -5463,7 +5562,7 @@ if (typeof module !== 'undefined' && module.exports) {
     var errs = Object.assign({}, r.errs, rs.errs);
     var ids = ['gr-bit', 'gr-feed', 'gr-plunge', 'gr-rpm', 'gr-delay', 'gr-size', 'gr-backlash', 'gr-clearance', 'gt-axle']
       .concat(frame ? ['gr-frame-depth', 'gr-frame-step'] : ['gr-depth', 'gr-step', 'gr-gap', 'gt-spokes', 'gr-spoke-w', 'gt-tube'].concat($('gr-tabs-on').checked ? ['gr-tabs', 'gr-tab-w', 'gr-tab-h'] : []))
-      .concat(Object.keys(rs.errs));
+      .concat(Object.keys(rs.errs)).concat($('gr-stock-on').checked && !frame ? ['gr-stock-w', 'gr-stock-h'] : []);
     var bad = ids.filter(function (id) { return errs[id]; });
     if (bad.length) return { bad: bad, errs: errs };
     var tubes = Object.keys(tubeAxles(s, rs.stages)).length;
@@ -5472,10 +5571,6 @@ if (typeof module !== 'undefined' && module.exports) {
     if (res.problems.length) res = Object.assign({}, res, { problems: trainProblems(res.problems, o) });
     // A frame for a train whose gears would hit a shaft isn't drilled.
     if (frame && !res.problems.length && lastTrain && lastTrain.L && lastTrain.L.hits.length) res = Object.assign({}, res, { problems: lastTrain.problems.filter(function (t) { return /shaft/.test(t); }) });
-    var e = res.extent, t = state.travel;
-    if (!res.problems.length && e && t && (e.x1 - e.x0 > t.x + 1e-6 || e.y1 - e.y0 > t.y + 1e-6)) {
-      res = Object.assign({}, res, { problems: ['The cut is ' + show(e.x1 - e.x0) + ' × ' + show(e.y1 - e.y0) + ' ' + state.unit + ', more than the machine’s travel (' + show(t.x) + ' × ' + show(t.y) + ' ' + state.unit + ')'] });
-    }
     return { res: res, errs: errs, bad: [], o: o, stages: rs.stages, job: job };
   }
   // A program's problems as this dialog says them: the gears' own in its
@@ -5496,6 +5591,9 @@ if (typeof module !== 'undefined' && module.exports) {
     if (view === 'help') return;
     var note = $('gr-note-' + view), btn = $('gr-gen-' + view), p = programFor(view);
     state.lastNote = { view: view, p: p };
+    // Turned a quarter to fit: what's cut beside the first is above it.
+    var osay = view === 'frame' ? null : $(view === 'train' ? 'gt-origin-say' : 'gr-origin-say');
+    if (osay && p.res && p.res.turned) osay.textContent = osay.textContent.replace(/to its right/g, 'above it (the layout turned a quarter to fit)');
     drawLayout(view, p);
     // The footer's problem is a link to the field it's about.
     var target = p.bad.length ? p.bad[0] : p.res && p.res.problems.length ? problemField(p.res.problems[0]) : null;
@@ -5574,6 +5672,10 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!res || !res.gcode || !res.extent) { svg.innerHTML = ''; svg.style.display = 'none'; say.textContent = ''; return; }
     svg.style.display = '';
     var e = res.extent, bit = s['gr-bit'], depth = (view === 'train' && $('gt-job').value === 'frame') || (view === 'pair' && $('gr-job').value === 'carrier') ? s['gr-frame-depth'] : s['gr-depth'];
+    // The cuts' own size; with Set Stock Size, the stock drawn is the one
+    // typed, its front-left corner at the cuts' (where Front-Left zeroes).
+    var cw = e.x1 - e.x0, ch = e.y1 - e.y0, area = stockArea(s), typed = area && area.stock;
+    if (typed) e = { x0: e.x0, y0: e.y0, x1: e.x0 + Math.max(cw, area.w), y1: e.y0 + Math.max(ch, area.h) };
     var w = e.x1 - e.x0, h = e.y1 - e.y0, pad = Math.max(w, h) * 0.08 + bit;
     var X0 = Math.min(e.x0, 0) - pad, X1 = Math.max(e.x1, 0) + pad, Y0 = Math.min(e.y0, 0) - pad, Y1 = Math.max(e.y1, 0) + pad, fs = Math.max(X1 - X0, (Y1 - Y0) * 2.5) / 40 * textScale(svg);
     svg.setAttribute('viewBox', X0 + ' ' + (-Y1) + ' ' + (X1 - X0 + 3 * fs) + ' ' + (Y1 - Y0 + fs * 3));
@@ -5590,8 +5692,33 @@ if (typeof module !== 'undefined' && module.exports) {
     kl.v(e.x1 + 1.4 * fs, -e.y1, -e.y0, show(h) + ' ' + state.unit, e.x1, e.x1);
     out.push(kl.done());
     svg.innerHTML = out.join('');
-    say.textContent = 'Seen from above: the cuts through the stock, the bit’s width, on ' + show(w) + ' × ' + show(h) + ' ' + state.unit + ' of stock (+X right, +Y up)' +
+    var t = state.travel, u = ' ' + state.unit;
+    say.textContent = 'Seen from above: the cuts through the stock, the bit’s width, on ' + (typed ? 'the ' + show(w) + ' × ' + show(h) + u + ' stock (they take ' + show(cw) + ' × ' + show(ch) + u + ')' : show(w) + ' × ' + show(h) + u + ' of stock') + ' (+X right, +Y up)' +
+      (res.turned ? '; turned a quarter to fit ' + (typed ? 'the stock' : 'the machine’s travel') : '') +
+      (!typed && t ? '; the machine’s travel is ' + show(t.x) + ' × ' + show(t.y) + u : '') +
       (cuts.tabs.length ? '; the ' + cuts.tabs.length + ' orange dots are holding tabs' : '') + '.';
+  }
+  // The stock's fields while Set Stock Size is on (kept in place, so the
+  // card doesn't jump); the machine's travel beside them.
+  function showStockFields() {
+    var on = $('gr-stock-on').checked, t = state.travel, u = ' ' + state.unit;
+    ['gr-stock-w', 'gr-stock-h'].forEach(function (id) { $(id).closest('.gr-field').style.visibility = on ? '' : 'hidden'; });
+    $('gr-travel-say').textContent = t ? 'Machine travel ' + show(t.x) + ' × ' + show(t.y) + u + ' ($130, $131)' : 'The machine’s travel isn’t reported: set the stock’s size to be sure it fits.';
+  }
+  // Set Stock Size: its fields shown; blank ones start at what's cut now,
+  // rounded up to 10 mm (half an inch), no more than the machine's travel.
+  function stockSwitched() {
+    var on = $('gr-stock-on').checked;
+    showStockFields();
+    if (!on) return;
+    var e = state.lastNote && state.lastNote.p && state.lastNote.p.res && state.lastNote.p.res.extent, t = state.travel;
+    var step = state.imperial ? 12.7 : 10;
+    [['gr-stock-w', 'x'], ['gr-stock-h', 'y']].forEach(function (f) {
+      if (String($(f[0]).value).trim() !== '') return;
+      var v = e ? Math.ceil((e[f[1] + '1'] - e[f[1] + '0']) / step - 1e-9) * step : (state.imperial ? 304.8 : 300);
+      if (t && t[f[1]] > 0) v = Math.min(v, t[f[1]]);
+      write(f[0], Math.max(FIELDS[f[0]][1], v));
+    });
   }
   // The field a program's problem is about, to show it under.
   function problemField(t) {
@@ -5609,6 +5736,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (/Tip Clearance must/.test(t)) return 'gr-clearance';
     if (/^Gap Between/.test(t)) return 'gr-gap';
     if (/^Tab Height/.test(t)) return 'gr-tab-h';
+    if (/more than the stock/.test(t)) return 'gr-stock-w';
     return null;
   }
   // Roughly how long a program runs, in minutes: each move at its feed
@@ -5996,7 +6124,7 @@ if (typeof module !== 'undefined' && module.exports) {
       // A field as written keeps the exact value it was written from.
       Object.keys(FIELDS).forEach(function (id) { var w = state.written[id], x = w && w.text === $(id).value ? w.v : read(id); if (x != null && !isNaN(x)) v[id] = x; });
       ['gr-size-mode', 'gr-pa', 'gr-material', 'gr-feeds-style', 'gr-flutes', 'gr-job', 'gr-origin', 'gr-direction', 'gr-bore-shape-a', 'gr-bore-shape-b', 'gr-b-mode', 'gr-holes-style-a', 'gr-holes-style-b', 'gr-design-by', 'gr-design-mode', 'gr-hole-cut', 'gr-pl-by'].forEach(function (id) { v[id] = $(id).value; });
-      ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path'].forEach(function (id) { v[id] = $(id).checked; });
+      ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path', 'gr-stock-on'].forEach(function (id) { v[id] = $(id).checked; });
       v.firstCutDone = !!state.firstCutDone; v.generatedOnce = !!state.generatedOnce;
       v.module = moduleFromSize(); v.nested = true; v.gapSpace = true; v.feedsAuto = state.feedsAuto; v.cutTool = state.cutTool || null; v.view = state.view === 'help' ? 'pair' : state.view;
       v.saveFiles = $('gr-gen-pair').parentNode.querySelector('.gr-save-files').checked;
@@ -6022,7 +6150,10 @@ if (typeof module !== 'undefined' && module.exports) {
     });
     ['gr-size-mode', 'gr-pa', 'gr-material', 'gr-feeds-style', 'gr-flutes', 'gr-job', 'gr-origin', 'gr-direction', 'gr-bore-shape-a', 'gr-bore-shape-b', 'gr-b-mode', 'gr-holes-style-a', 'gr-holes-style-b', 'gr-design-by', 'gr-design-mode', 'gr-hole-cut', 'gr-pl-by'].forEach(function (id) { if (v && v[id] != null) $(id).value = v[id]; });
     $('gt-hole-cut').value = $('gr-hole-cut').value;
-    ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path'].forEach(function (id) { if (v && v[id] != null) $(id).checked = !!v[id]; });
+    ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path', 'gr-stock-on'].forEach(function (id) { if (v && v[id] != null) $(id).checked = !!v[id]; });
+    // Saved before Set Stock Size: Auto, as it was cut then.
+    if (v && v['gr-stock-on'] == null) $('gr-stock-on').checked = false;
+    showStockFields();
     state.pairMode = /^(teeth|ratio)$/.test($('gr-b-mode').value) ? $('gr-b-mode').value : state.pairMode || 'teeth';
     $('gt-stages').value = v && v['gt-stages'] != null ? v['gt-stages'] : '0';
     $('gt-same').checked = !!(v && v['gt-same']);
@@ -6380,10 +6511,13 @@ if (typeof module !== 'undefined' && module.exports) {
     state.view = view;
     ROOT.querySelectorAll('.gr-content').forEach(function (c) { c.classList.toggle('active', c.dataset.view === view); });
     ROOT.querySelectorAll('.gr-nav-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.view === view); });
+    // One Stock row, in the Cut card of the tab shown (Gear Pair or Gear Train).
+    if (view === 'pair' || view === 'train') { var slot = $('gr-stock-slot-' + view), row = $('gr-stock-row'); if (row.parentNode !== slot) slot.appendChild(row); }
     if (view === 'pair') updatePair();
     if (view === 'frame') drawFrame();
     if (view === 'train') updateTrain();
     if (view === 'help') { renderHelpFigs(); helpAnimate(true); } else helpAnimate(false);
+    resumeAnimate();
   }
   var touchTimer = null;
   // What a pending touch() would do, now: before Generate, or a tap on a list drawn for what the fields were.
@@ -6467,7 +6601,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (f[0] === 'count') return { step: id === 'gr-rpm' ? 1000 : /ratio/.test(id) && id !== 'gt-ratio' ? 0.5 : 1, min: f[1], max: f[2] };
     var step = f[0] === 'feed' ? (imp ? 5 : 50) : null;
     if (step == null) {
-      var size = STEP_LENGTHS.fine[2].test(id) ? STEP_LENGTHS.fine : STEP_LENGTHS.big[2].test(id) ? STEP_LENGTHS.big : [0.5, 0.03125];
+      var size = /^gr-stock-/.test(id) ? [10, 0.5] : STEP_LENGTHS.fine[2].test(id) ? STEP_LENGTHS.fine : STEP_LENGTHS.big[2].test(id) ? STEP_LENGTHS.big : [0.5, 0.03125];
       step = imp ? size[1] : size[0];
     }
     return { step: step, min: f[1] / K(), max: f[2] / K() };
@@ -6763,10 +6897,11 @@ if (typeof module !== 'undefined' && module.exports) {
       if (id === 'gr-bit') showBitTool();
       if (id === 'gr-material' || id === 'gr-feeds-style' || id === 'gr-flutes') fillFeeds(false);
       if (id === 'gr-bit' && state.feedsAuto) fillFeeds(true);
+      if (id === 'gr-stock-on') stockSwitched();
       if (id === 'gr-tabs-on') ROOT.querySelectorAll('.gr-tab-field').forEach(function (f) { f.style.visibility = $('gr-tabs-on').checked ? '' : 'hidden'; });
       touch();
     });
-    $('gr-animate').addEventListener('click', animate);
+    $('gr-animate').addEventListener('click', animateClick);
     wireHandles();
     $('gr-first-go').addEventListener('click', setupTestPair);
     $('gr-bit-badge').addEventListener('click', function () { showView('pair'); setTimeout(function () { $('gr-tool-card').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('gr-bit').focus(); }, 50); });
@@ -6780,7 +6915,7 @@ if (typeof module !== 'undefined' && module.exports) {
         sel.dispatchEvent(new Event('change', { bubbles: true }));
       });
     });
-    $('gt-animate').addEventListener('click', animate);
+    $('gt-animate').addEventListener('click', animateClick);
     $('gt-add-stage').addEventListener('click', function () {
       var st = readStages().stages, prev = st[st.length - 1] || DEFAULT_STAGES[0];
       st.push({ driver: prev.driver, driven: prev.driven });

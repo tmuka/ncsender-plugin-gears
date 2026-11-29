@@ -11,6 +11,19 @@
   the same numbers as before, except foam on Aggressive (a little slower: its pass is deeper than the bit).
   Feed Rate now takes up to 50000 mm/min, so a fast machine's suggested feed is never refused. As QuickCut's (0.2.7).
 
+## 0.7.8: Fits your machine or stock
+
+- **Parts fit the machine or your stock.** Every layout is checked against the machine's travel (`$130`, `$131`),
+  or, with the new **Set Stock Size** switch on the Gear Pair and Gear Train tabs' Cut cards (one stock for both, the
+  machine's travel shown beside it), against a **Stock Width** × **Stock Height** you type (− and +
+  buttons, at most the travel; saved with the settings and in the program's `(GR1 ...)` lines). A pair, rack, ring,
+  planetary set or frame that doesn't fit as laid out is turned a quarter, and the program says so, when that fits.
+  A train's All Gears and a planetary set's spares are packed inside it. When nothing fits, the footer gives the size
+  and what would fit: one part at a time, or which part is too big on its own. The cuts' picture shows the stock you
+  typed and the cuts on it.
+- **Animate is on when the dialog opens** (unless the system asks for reduced motion). A drag or another tab pauses
+  it; Stop keeps it off.
+
 ## 0.7.7: Plus and minus buttons
 
 - **− and + buttons on every number field**, for the Pi's touchscreen, as ncSender's probe dialog (the unit-input
