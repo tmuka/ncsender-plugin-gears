@@ -560,3 +560,70 @@ test('a narrow hole comes down at the Plunge Rate at the speed its circle allows
   assert.equal(GC.helixSlope(o, 3.2), GC.RAMP_SLOPE);
   assert.equal(GC.helixSlope({ ...o, bitCut: 'down' }, 0.35), GC.RAMP_SLOPE);
 });
+
+test('fitting the machine or the stock: as laid out, else turned a quarter, else what would fit', () => {
+  const both = { ...base, job: 'both' }, plain = GC.generate(both), e = plain.extent, w = e.x1 - e.x0, h = e.y1 - e.y0;
+  assert.ok(w > h + 20, 'a pair is wider than tall');
+  // Room as laid out: the same program, a comment aside.
+  const roomy = GC.generate({ ...both, area: { w: w + 1, h: h + 1, name: 'the stock' } });
+  assert.equal(roomy.turned, false);
+  assert.equal(roomy.gcode, plain.gcode);
+  // Narrow and deep: the whole layout turned a quarter (+X becomes +Y), every move the same one turned.
+  const area = { w: h + 1, h: w + 1, name: 'the stock' };
+  for (const extra of [{}, { direction: 'climb' }, { origin: 'front-left' }]) {
+    const o = { ...both, ...extra }, a = GC.generate(o), t = GC.generate({ ...o, area });
+    assert.deepEqual(t.problems, []);
+    assert.equal(t.turned, true);
+    assert.ok(t.extent.x1 - t.extent.x0 <= area.w + 1e-6 && t.extent.y1 - t.extent.y0 <= area.h + 1e-6);
+    assert.ok(/Turned a quarter turn to fit the stock/.test(t.gcode));
+    const ma = run(a.gcode), mt = run(t.gcode);
+    assert.equal(ma.length, mt.length);
+    // x, y -> -y, x about X0 Y0, then (front-left) shifted so the cuts' corner is X0 Y0 again.
+    const dx = mt[0].x + ma[0].y, dy = mt[0].y - ma[0].x;
+    if (o.origin !== 'front-left') assert.ok(Math.abs(dx) < 2e-4 && Math.abs(dy) < 2e-4);
+    else assert.ok(Math.abs(t.extent.x0) < 1e-9 && Math.abs(t.extent.y0) < 1e-9, 'front-left stays X0 Y0');
+    for (let i = 0; i < ma.length; i++) {
+      const p = ma[i], q = mt[i];
+      assert.ok(Math.abs(q.x - (-p.y + dx)) < 2e-4 && Math.abs(q.y - (p.x + dy)) < 2e-4, q.line + ' vs ' + p.line);
+      assert.ok(Math.abs(q.z - p.z) < 1e-9 && Math.abs(q.len - p.len) < 2e-3, 'same move, same way round: ' + q.line + ' vs ' + p.line);
+      assert.ok(q.x >= t.extent.x0 - 1e-3 && q.x <= t.extent.x1 + 1e-3 && q.y >= t.extent.y0 - 1e-3 && q.y <= t.extent.y1 + 1e-3, 'inside the cuts: ' + q.line);
+    }
+    for (const line of t.gcode.split('\n')) assert.ok(line.length <= 79 && /^[ -}]*$/.test(line) && !/[!?~]/.test(line), line);
+    // The parts turned too (for the preview): Gear B above Gear A.
+    const A = t.parts.find((q) => q.key === 'A'), B = t.parts.find((q) => q.key === 'B');
+    assert.ok(Math.abs(A.x - B.x) < 1e-6 && B.y > A.y);
+  }
+  // A rack and a ring turned the same way; the safety checks hold.
+  for (const o of [{ ...both, gears: { A: { teeth: 12, bore: 8, holes: 0 }, B: { teeth: 14, kind: 'rack', rackHeight: 12 } } }]) {
+    const a = GC.generate(o), ea = a.extent, t = GC.generate({ ...o, area: { w: ea.y1 - ea.y0 + 1, h: ea.x1 - ea.x0 + 1, name: 'the stock' } });
+    assert.deepEqual(t.problems, []);
+    assert.equal(t.turned, true);
+    for (const m of run(t.gcode)) {
+      assert.ok(m.z >= -o.depth - 1e-6, m.line);
+      if (m.g === 0) assert.ok(m.z >= 0 || (m.x === m.x0 && m.y === m.y0), 'rapid at depth: ' + m.line);
+    }
+  }
+  // Too small either way: said, with what would fit.
+  const each = GC.generate({ ...both, area: { w: w * 0.7, h: w * 0.7, name: 'the stock' } });
+  assert.equal(each.gcode, null);
+  assert.ok(/more than the stock .*even turned a quarter: each part fits on its own, so cut them one at a time/.test(each.problems[0]), each.problems[0]);
+  const big = GC.generate({ ...both, area: { w: 100, h: 100, name: 'the machine’s travel ($130, $131)' } });
+  assert.ok(/more than the machine’s travel .*: Gear A alone is [\d.]+ mm x [\d.]+ mm with the cut round it/.test(big.problems[0]), big.problems[0]);
+  // One gear that fits: no problem.
+  assert.deepEqual(GC.generate({ ...base, area: { w: 140, h: 140, name: 'the stock' } }).problems, []);
+});
+
+test('fitting many gears: packed inside the stock given, refused when they can’t be', () => {
+  const many = [36, 12, 30, 10, 24, 8].map((z, i) => ({ label: 'Gear ' + (i + 1), body: { teeth: z, bore: 8, holes: 0 } }));
+  const o = { ...base, job: 'all', many, gears: { A: many[0].body, B: many[1].body } };
+  assert.deepEqual(GC.generate(o).problems, []);
+  // A long strip of stock: they're laid along it.
+  for (const area of [{ w: 600, h: 150 }, { w: 150, h: 600 }]) {
+    const r = GC.generate({ ...o, area: { ...area, name: 'the stock' } });
+    assert.deepEqual(r.problems, [], area.w + ' x ' + area.h);
+    assert.ok(r.extent.x1 - r.extent.x0 <= area.w + 1e-6 && r.extent.y1 - r.extent.y0 <= area.h + 1e-6, `${(r.extent.x1 - r.extent.x0).toFixed(0)} x ${(r.extent.y1 - r.extent.y0).toFixed(0)} in ${area.w} x ${area.h}`);
+  }
+  const tight = GC.generate({ ...o, area: { w: 140, h: 140, name: 'the stock' } });
+  assert.equal(tight.gcode, null);
+  assert.ok(/each part fits on its own/.test(tight.problems[0]), tight.problems[0]);
+});
