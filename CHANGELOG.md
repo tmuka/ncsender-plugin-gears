@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.9: Slower spindle for big bits, safer touch steppers
 
 - **Big and many-flute bits turn slower rather than rub:** a bit whose chip needs more than 4000 mm/min (a 1/4"
   4-flute, a 1/2" 2-flute in MDF) used to keep the material's RPM and get a thinner chip, which rubs and burns.
