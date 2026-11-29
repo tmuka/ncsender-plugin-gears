@@ -575,7 +575,7 @@ test('fitting the machine or the stock: as laid out, else turned a quarter, else
     assert.deepEqual(t.problems, []);
     assert.equal(t.turned, true);
     assert.ok(t.extent.x1 - t.extent.x0 <= area.w + 1e-6 && t.extent.y1 - t.extent.y0 <= area.h + 1e-6);
-    assert.ok(/Turned a quarter turn to fit the stock/.test(t.gcode));
+    assert.ok(/Turned a quarter to fit the (stock|machine travel)/.test(t.gcode));
     const ma = run(a.gcode), mt = run(t.gcode);
     assert.equal(ma.length, mt.length);
     // x, y -> -y, x about X0 Y0, then (front-left) shifted so the cuts' corner is X0 Y0 again.
