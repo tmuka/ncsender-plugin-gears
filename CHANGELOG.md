@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Starting feeds from the shared ncsender-feeds library (v0.2.0)**, the one ncCAM uses, in place of Gears' own
+  copy. The numbers are the same for 1/8" and bigger bits; a bit of 2 mm or under that would need under 150 mm/min
+  now turns the spindle faster instead of taking a heavier chip (most often in aluminum).
+- **- and + buttons named after their menu's pick** ("Increase Module (mm)", "Increase Diametral Pitch") for screen
+  readers, where they said "Increase value"; typing refreshes only that field's buttons (unit-input v0.1.9).
+
 ## 0.7.9: Slower spindle for big bits, safer touch steppers
 
 - **Big and many-flute bits turn slower rather than rub:** a bit whose chip needs more than 4000 mm/min (a 1/4"

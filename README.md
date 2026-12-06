@@ -212,10 +212,11 @@ marble machines and kinetic art. Not for anything that could hurt someone if a t
   the cut from the side (each pass, the tab, Total Depth into the wasteboard); the Teeth card where the teeth
   meet, close up (pitch circles, the pressure angle's line of action, backlash, tip clearance, the bit in the
   root).
-- **Starting feeds** from the **Material** and **Flutes** (the same table as QuickCut and Spoilboard
-  Toolbox, after [ncCAM](https://github.com/siganberg/ncsender-plugin-nccam)'s formula), kept within
+- **Starting feeds** from the **Material** and **Flutes** (the shared [ncsender-feeds](https://github.com/tmuka/ncsender-feeds)
+  library, as ncCAM uses, after [ncCAM](https://github.com/siganberg/ncsender-plugin-nccam)'s formula), kept within
   the machine's max feed and spindle range. A bit whose chip would need more than 4000 mm/min turns slower
-  instead (to 12000 RPM or the spindle's minimum), and past that gets more feed, up to the machine's max.
+  instead (to 12000 RPM or the spindle's minimum), and past that gets more feed, up to the machine's max. A tiny
+  bit (2 mm or under) turns faster instead of taking too heavy a chip.
 - **Ø means diameter** (Axle Ø, Outside Ø across the tooth tips); a zero with a slash or dot in the number boxes
   is just 0.
 - **Units:** follows ncSender's (mm or inches); module is in mm either way. Any length or feed field takes
@@ -247,15 +248,16 @@ From ncSender's Plugin Manager, or download the zip from
 ## Development
 
 ```
-npm install     # the unit-input library (a dev dependency)
+npm install     # the unit-input and feeds libraries (dev dependencies)
 npm test        # the inline copies are current, then node --test tests/*.cjs
 npm run inline  # copy lib/*.cjs and the library into config.html after changing them
 npm run build   # dist/com.tmuka.gears_v<version>.zip from the last commit
 ```
 
 `config.html` is the dialog; ncSender runs it inline, so `lib/*.cjs` are copied into it between
-markers by `.scripts/inline.cjs`, as is [ncsender-unit-input](https://github.com/tmuka/ncsender-unit-input)'s
-browser build. See CLAUDE.md for how it's built and tested.
+markers by `.scripts/inline.cjs`, as are the browser builds of
+[ncsender-unit-input](https://github.com/tmuka/ncsender-unit-input) and
+[ncsender-feeds](https://github.com/tmuka/ncsender-feeds). See CLAUDE.md for how it's built and tested.
 
 ## License
 

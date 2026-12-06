@@ -1,5 +1,6 @@
-// Copies each lib/*.cjs, and the ncsender-unit-input library's browser
-// build (window.NcUnitInput; a dev dependency, `npm install` first), into
+// Copies each lib/*.cjs, and the ncsender-unit-input and ncsender-feeds
+// libraries' browser builds (window.NcUnitInput, window.NcFeeds; dev
+// dependencies, `npm install` first), into
 // config.html between its BEGIN / END markers: ncSender runs config.html
 // inline, so it can't load other files.
 // `node .scripts/inline.cjs --check` fails when a copy is out of date.
@@ -9,7 +10,7 @@ const root = path.join(__dirname, '..');
 const file = path.join(root, 'config.html');
 let html = fs.readFileSync(file, 'utf8');
 // [marker, file]: the marker is the name in BEGIN / END.
-const libs = [['ncsender-unit-input', 'node_modules/ncsender-unit-input/dist/unit-input.global.js'], 'lib/starting-feeds.cjs', 'lib/gear-geometry.cjs', 'lib/gear-gcode.cjs']
+const libs = [['ncsender-unit-input', 'node_modules/ncsender-unit-input/dist/unit-input.global.js'], ['ncsender-feeds', 'node_modules/ncsender-feeds/dist/feeds.global.js'], 'lib/gear-geometry.cjs', 'lib/gear-gcode.cjs']
   .map((l) => (Array.isArray(l) ? l : [l, l]));
 let stale = [];
 for (const [lib, src] of libs) {
