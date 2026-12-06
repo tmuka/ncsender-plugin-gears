@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Starting feeds from the shared ncsender-feeds library (v0.2.0)**, in place of Gears' own copy of QuickCut's, so
+  every plugin gives the same numbers. Only very small bits change (2 mm, 1/16" and under; 160 of 5760 bit, flute,
+  material, style and machine cases checked): where the feed would come out under 150 mm/min the spindle now turns
+  faster, up to its max, and the chip stays the material's, rather than the feed being held at 150 mm/min with a
+  chip thicker than the bit should take. Where even the spindle's max (`$30`) can't bring it to 150, the feed is
+  now under 150 (a 0.5 mm 1-flute bit in MDF: 144 mm/min at 24000 RPM, was 150 at 18000).
+- **- and + buttons, unit-input library v0.1.9:** fields labelled by a menu (Tooth Size, Gear B Teeth or Ratio, a
+  bore's shape, lightening holes or spokes) name their buttons after the option shown ("Increase Diametral Pitch",
+  not "Increase value"), and typing refreshes only that field's buttons.
+
 ## 0.7.9: Slower spindle for big bits, safer touch steppers
 
 - **Big and many-flute bits turn slower rather than rub:** a bit whose chip needs more than 4000 mm/min (a 1/4"
