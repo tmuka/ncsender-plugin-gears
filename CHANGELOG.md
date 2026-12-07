@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Hold and drag on a number field to change it** (unit-input v0.2.0-beta.1, `wireScrub`): right or up is more, left
+- **Hold and drag on a number field to change it** (unit-input v0.2.0, `wireScrub`): right or up is more, left
   or down less, faster the further the drag goes, Shift for fine steps; a tap still puts the cursor in to type. A blank
   field (Center Distance, Tip Clearance) starts from the value it would use; a dragged feed stays when the bit changes.
 - **Pin slots in a rack:** the Rack and Pinion's **Pin Slots** switch adds two slots along the rack's bar, for pins or

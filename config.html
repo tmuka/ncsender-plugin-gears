@@ -1234,7 +1234,10 @@ var SCRUB_CSS = 'input[data-scrub]{cursor:ew-resize;touch-action:none}input[data
  * the release of a drag that changed the value fires `change`, then
  * opts.onCommit(el). opts.events === false: no events, only the callbacks.
  * opts: imperial (boolean or function), stepOf(el, imperial) -> { step, min,
- * max } as for wireSteppers, pxPerStep (4).
+ * max } as for wireSteppers, pxPerStep (4), startOf(el) -> the number a
+ * drag on a blank field starts from (default 0; a blank that means "auto"
+ * can start from the auto value), css (false: style input[data-scrub]
+ * yourself). Only the pointer that started a drag moves it.
  * Returns a function that takes it off the field again.
  */
 function wireScrub(el, opts) {
@@ -1252,13 +1255,16 @@ function wireScrub(el, opts) {
   }
   function valueOf() {
     var t = el.value.trim();
-    if (!t) return 0;
+    if (!t) {
+      var b = opts.startOf ? Number(opts.startOf(el)) : 0;
+      return isFinite(b) ? b : 0;
+    }
     var v = el.getAttribute('data-unit') ? parseUnitValue(t, imperial(), el.getAttribute('data-unit')) : Number(t.replace(',', '.'));
     return v == null || !isFinite(v) ? 0 : v;
   }
   function decimals(step) { var t = String(step); return t.indexOf('.') < 0 ? 0 : t.length - t.indexOf('.') - 1; }
   function fire(type) { el.dispatchEvent(new Event(type, { bubbles: true })); }
-  if (doc.head && !doc.getElementById('nc-scrub-css')) {
+  if (opts.css !== false && doc.head && !doc.getElementById('nc-scrub-css')) {
     var style = doc.createElement('style');
     style.id = 'nc-scrub-css'; style.textContent = SCRUB_CSS;
     doc.head.appendChild(style);
@@ -1267,9 +1273,13 @@ function wireScrub(el, opts) {
   function noDrag(e) { e.preventDefault(); }
   function down(e) {
     if (el.disabled || el.readOnly || e.button > 0) return;
-    var s = spec(), x0 = e.clientX, y0 = e.clientY || 0, last = e.clientX - (e.clientY || 0), acc = valueOf(), live = false, start = el.value, had = doc.activeElement === el;
+    var s = spec(), x0 = e.clientX, y0 = e.clientY || 0, last = e.clientX - (e.clientY || 0), live = false, start = el.value, had = doc.activeElement === el;
+    // Kept inside the limits, so a drag past one turns back at once.
+    var clamp = function (v) { return Math.min(s.max, Math.max(s.min, v)); }, acc = clamp(valueOf()), id = e.pointerId;
+    var mine = function (m) { return id == null || m.pointerId == null || m.pointerId === id; };
     if (!had) e.preventDefault(); // no text selection or text drag starts; a click without a drag focuses the field when the pointer goes up
     function move(m) {
+      if (!mine(m)) return;
       var pos = m.clientX - (m.clientY || 0), from = x0 - y0; // along right-and-up
       if (!live) {
         if (Math.abs(m.clientX - x0) < 5 && Math.abs((m.clientY || 0) - y0) < 5) return;
@@ -1279,8 +1289,8 @@ function wireScrub(el, opts) {
       }
       var speed = Math.pow(2, Math.min(4, Math.floor(Math.abs(pos - from) / 80))); // moved by the pointer's own steps, so Shift can come and go mid-drag
       var unit = m.shiftKey ? s.step / 10 : s.step;
-      acc += (pos - last) / px * s.step * speed * (m.shiftKey ? 0.1 : 1); last = pos;
-      var next = Math.min(s.max, Math.max(s.min, Math.round(acc / unit) * unit)), text = String(Number(next.toFixed(decimals(s.step) + 3)));
+      acc = clamp(acc + (pos - last) / px * s.step * speed * (m.shiftKey ? 0.1 : 1)); last = pos;
+      var next = clamp(Math.round(acc / unit) * unit), text = String(Number(next.toFixed(decimals(s.step) + 3)));
       if (text !== el.value.trim()) {
         el.value = text;
         if (opts.events !== false) fire('input');
@@ -1288,7 +1298,8 @@ function wireScrub(el, opts) {
       }
       m.preventDefault();
     }
-    function up() {
+    function up(u) {
+      if (u && !mine(u)) return;
       doc.removeEventListener('pointermove', move, true); doc.removeEventListener('pointerup', up, true); doc.removeEventListener('pointercancel', up, true);
       el.classList.remove('nc-scrub-live'); if (doc.body) doc.body.classList.remove('nc-scrubbing');
       if (!live) { if (!had) el.focus(); return; }
@@ -1331,7 +1342,8 @@ function wireScrub(el, opts) {
  * in the units shown, else the field's data-step (or step), data-min (or
  * min) and data-max (or max); with no step, unitStep's for its data-unit
  * (1 mm or 1/16", 100 mm/min or 5 in/min, else 1). Typed units are read first (data-unit).
- * opts.scrub: also wireScrub each field (hold and drag sideways on it).
+ * opts.scrub: also wireScrub each field (hold and drag sideways on it), with
+ * opts.startOf for a drag on a blank field.
  * Wire wireUnitFields too for typed units: it leaves the arrows to this.
  * Returns { refresh, unwire }: refresh() after changing a field's value,
  * disabled, read-only, label or limits from code (input and change events refresh by themselves).
@@ -1483,7 +1495,7 @@ function wireSteppers(root, opts) {
     el.parentNode.insertBefore(box.el, el);
     box.el.appendChild(box.minus); box.el.appendChild(el); box.el.appendChild(box.plus);
     el.addEventListener('keydown', onKey);
-    if (opts.scrub) box.unscrub = wireScrub(el, { imperial: opts.imperial, stepOf: opts.stepOf, onCommit: opts.onCommit });
+    if (opts.scrub) box.unscrub = wireScrub(el, { imperial: opts.imperial, stepOf: opts.stepOf, onCommit: opts.onCommit, startOf: opts.startOf, css: opts.css });
     boxes.push(box);
   });
   // Disabled and at-the-limit states follow the fields, however they change.
@@ -6880,6 +6892,11 @@ if (typeof module !== 'undefined' && module.exports) {
   // gears' own distance): a press starts from that, not from nothing.
   function blankStart(el) {
     if (el.value.trim() !== '') return;
+    var v = blankValue(el);
+    if (isFinite(v)) el.value = v;
+  }
+  // That number, in the units shown; NaN when there's none.
+  function blankValue(el) {
     // The placeholder's value before any words in brackets: "1/2 in", "3.3 (least)".
     var f = FIELDS[el.id], unit = f && (f[0] === 'length' || f[0] === 'feed') ? f[0] : null, t = String(el.placeholder || '').replace(/\s*\(.*$/, '').trim();
     var v = !t ? NaN : unit ? parseUnitValue(t, state.imperial, unit) : Number(t);
@@ -6889,7 +6906,7 @@ if (typeof module !== 'undefined' && module.exports) {
       if (m > 0 && za > 0 && zb > 0) v = show((za + zb) * m / 2);
     }
     if (!isFinite(v) && el.id === 'gr-clearance' && moduleFromSize() > 0) v = show(moduleFromSize() / 4);
-    if (isFinite(v)) el.value = v;
+    return v;
   }
   var steppers = null, FEED_FIELDS = /^gr-(rpm|feed|plunge|step|frame-step)$/;
   function stepperSelector() {
@@ -6903,6 +6920,8 @@ if (typeof module !== 'undefined' && module.exports) {
     el.dataset.touched = '1';
     if (FEED_FIELDS.test(el.id)) state.feedsAuto = false;
   }
+  // A drag on a blank field starts from what it will use, as a press does.
+  function dragStart(el) { var v = blankValue(el); return isFinite(v) ? v : 0; }
   function wireStepButtons() {
     // On the way down, before the button's own press: a blank field's start, and a press counts as touched.
     function before(e) {
@@ -6933,33 +6952,16 @@ if (typeof module !== 'undefined' && module.exports) {
       }, 0);
     }, true);
     ROOT.addEventListener('pointerup', function () { pressed = null; }, true);
-    // Hold and drag on a field (the library's wireScrub): a blank field starts
-    // from what it will use, as a press does, and is blank again when the
-    // pointer goes up without a change (a tap to type).
-    var scrubbing = null;
-    ROOT.addEventListener('pointerdown', function (e) {
-      var el = e.target;
-      if (e.button !== 0 || !el.matches || !el.matches('input[data-scrub]') || el.disabled || el.value.trim() !== '' || document.activeElement === el) return;
-      blankStart(el);
-      if (el.value !== '') scrubbing = { el: el, start: el.value };
-    }, true);
-    function scrubEnd() {
-      var p = scrubbing;
-      scrubbing = null;
-      if (p) setTimeout(function () { if (p.el.value === p.start) p.el.value = ''; }, 0);
-    }
-    document.addEventListener('pointerup', scrubEnd, true);
-    document.addEventListener('pointercancel', scrubEnd, true);
     ROOT.addEventListener('pointerdown', function (e) { if (e.button === 0) before(e); }, true);
     // A click with no press (a keyboard on the button, a screen reader): the library steps once.
     ROOT.addEventListener('click', function (e) { if (e.detail === 0) { before(e); pressed = null; } }, true);
-    steppers = NcUnitInput.wireSteppers(ROOT, { selector: stepperSelector(), imperial: function () { return state.imperial; }, stepOf: stepOf, scrub: true, onCommit: dragged });
+    steppers = NcUnitInput.wireSteppers(ROOT, { selector: stepperSelector(), imperial: function () { return state.imperial; }, stepOf: stepOf, scrub: true, startOf: dragStart, onCommit: dragged });
   }
   // The stages are drawn again and again: their new fields get buttons too.
   var stageSteppers = null;
   function unwireStageSteppers() { if (stageSteppers) { stageSteppers.unwire(); stageSteppers = null; } }
   function wireStageSteppers() {
-    if (steppers) stageSteppers = NcUnitInput.wireSteppers($('gt-stage-list'), { selector: 'input.gt-teeth, input.gt-angle', imperial: function () { return state.imperial; }, stepOf: stepOf, css: false, scrub: true, onCommit: dragged });
+    if (steppers) stageSteppers = NcUnitInput.wireSteppers($('gt-stage-list'), { selector: 'input.gt-teeth, input.gt-angle', imperial: function () { return state.imperial; }, stepOf: stepOf, css: false, scrub: true, startOf: dragStart, onCommit: dragged });
   }
   // After a value, limit or disabled state changes from code (units, the size mode, a load).
   function refreshSteppers() { if (steppers) steppers.refresh(); }
