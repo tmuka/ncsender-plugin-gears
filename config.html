@@ -632,6 +632,11 @@
             <div class="gr-field" data-bore="b keyway"><label for="gr-keyd-b">Gear B Key Depth</label><input class="gr-input" id="gr-keyd-b" data-unit="length" title="How far the keyway goes past the bore's edge."></div>
             <div class="gr-field" data-bore="spokes"><label for="gr-spoke-w">Spoke Width</label><input class="gr-input" id="gr-spoke-w" data-unit="length" placeholder="auto" title="How wide each spoke is. Blank: about an eighth of the rim's radius, and at least 1.5 bits."></div>
           </div>
+          <div class="gr-row gr-row-4 gr-rack-only">
+            <div class="gr-field gr-stock-switch"><label class="gr-switch" title="Two slots along the rack, in the middle of its bar, for pins or bearings to slide in as the rack moves: one 10-40 % along the rack, the other 60-90 % (Slot Length blank). Cleared out, round at the ends."><input type="checkbox" id="gr-slots-on"> Pin Slots</label></div>
+            <div class="gr-field gr-slot-field"><label for="gr-slot-w">Slot Width</label><input class="gr-input" id="gr-slot-w" data-unit="length" title="Across the slot: the pin's or bearing's diameter, a little over so it slides. At least the bit's diameter; the bit's own size cuts it in one line."></div>
+            <div class="gr-field gr-slot-field"><label for="gr-slot-l">Slot Length</label><input class="gr-input" id="gr-slot-l" data-unit="length" title="Each slot end to end, along the rack. Blank: 30 % of the rack, so the slots span 10-40 % and 60-90 % of its length. At most half the rack."></div>
+          </div>
           <div class="gr-row gr-row-4">
             <div class="gr-field" style="grid-column: span 2"><label for="gr-hole-cut">Holes and Windows</label><select class="gr-select gr-hole-cut" id="gr-hole-cut" title="Lightening holes and spoke windows. Cut Out: cut round the edge only, two small tabs holding the piece inside; knock it out and sand the tabs after. Much quicker on big gears. Needs Holding Tabs on (without them the holes are cleared). Clear Out: all the wood inside cut away from the middle, nothing to knock out. Bores are always cleared."><option value="out">Cut Out, Tabs Hold the Piece</option><option value="clear">Clear Out (Slower)</option></select></div>
           </div>
@@ -833,7 +838,7 @@
           <li><b>Lightening Holes</b> or <b>Spokes</b> (the menu on the label): round holes in a ring, or that many straight spokes from the hub to the rim with windows between them, their corners rounded a little past the bit. <b>Spoke Width</b> blank picks about an eighth of the rim's radius.</li>
           <li><b>Holes and Windows</b> (Gear Bodies; <b>Windows</b> on the Gear Train tab, the same setting): <b>Cut Out</b>, the default, cuts round each lightening hole and spoke window only, with two small tabs holding the piece inside; knock it out and sand the tabs after. On big gears that&rsquo;s far quicker (a clock train&rsquo;s spoked wheels: about 20 minutes instead of an hour). <b>Clear Out</b> cuts all the wood inside away from the middle, so there&rsquo;s nothing to knock out. Cut Out needs <b>Holding Tabs</b> on (their width and height); without them, and for holes under three bits across, the holes are cleared. Bores are always cleared.</li>
           <li><b>Ring and Pinion</b> (the buttons at the top of the tab) makes Gear B a ring with its teeth inside, Gear A its pinion turning inside it, the same way. The ring needs at least 12 more teeth than the pinion at 20° (10 at 25°, 16 at 14.5°). It has a <b>Rim Width</b> outside its teeth, with screw holes (Gear B's Bore and Holes fields); it's cut from inside with tabs on its tooth tips, so the middle stays put, then round its outside.</li>
-          <li><b>Rack and Pinion</b> (the buttons at the top of the tab) makes Gear B a straight rack, Gear A its pinion: the same teeth, on a bar <b>Rack Height</b> deep, with screw holes (Gear B's Bore and Holes fields) along it, cut from outside with tabs on its bottom edge. The preview rolls the pinion along it; the facts say how far the rack goes a turn and where to mount it from the pinion's axle. Frame Holes is for two gears.</li>
+          <li><b>Rack and Pinion</b> (the buttons at the top of the tab) makes Gear B a straight rack, Gear A its pinion: the same teeth, on a bar <b>Rack Height</b> deep, with screw holes (Gear B's Bore and Holes fields) along it, cut from outside with tabs on its bottom edge. <b>Pin Slots</b> adds two slots along its bar for pins or bearings to guide it as it slides: <b>Slot Width</b> across, <b>Slot Length</b> end to end (blank: 30 % of the rack, so they span 10-40 % and 60-90 % of it). The preview rolls the pinion along it; the facts say how far the rack goes a turn and where to mount it from the pinion's axle. Frame Holes is for two gears.</li>
           <li>Gear B's label menu takes the <b>Ratio A:B</b> instead of its teeth (3 for 3:1): Gear B's teeth are worked out to the nearest whole tooth, with the real ratio shown.</li>
           <li><b>With a shop standard</b> (the Teeth card), Start from the Center Distance keeps it: type where the axles go and the ratio (or Gear A&rsquo;s size), and it lists the whole-tooth pairs at your standard nearest that distance, each saying whether it can be spread to it exactly or sits at its own; the nearest within 2% of the ratio is picked. Without one, it works as below.</li>
           <li><b>Start from the Center Distance</b>: type where the axles go, then the <b>Ratio</b> (how it should turn) or <b>Gear A Outside Ø</b> (how big Gear A is), and pick one of the pairs that mesh there: <b>Coarse</b> (fewest, biggest teeth: strongest, easiest to cut), <b>Balanced</b> or <b>Fine</b> (the most teeth the bit can cut: smoother). Each says its teeth, tooth size, pressure angle (20&deg;, or 25&deg; for a small gear when the bit allows), the ratio it really makes, the outside diameters and the biggest bit that cuts it. Typing in the card picks Balanced (or the kind you last tapped) straight away, filling in the Teeth card so the gears always mesh at that distance; tap another to change it. A blank Ratio is the one the teeth make now. Everything in the Teeth card can still be changed. A small gear&rsquo;s teeth may be undercut (thin at the root): the list says so; a longer distance gives it more teeth.</li>
@@ -2709,6 +2714,7 @@ if (typeof module !== 'undefined' && module.exports) {
     var R = h.diameter / 2, pts = [], n, i, a;
     step = step || Math.PI / 90;
     if (h.shape === 'window') return windowLap(h.win, 0) || [];
+    if (h.shape === 'slot') return slotLap(h.length / 2 - R, R, step);
     if (h.shape === 'hex') return hexCorners(0, 0, R);
     if (h.shape === 'dflat') {
       var f = h.flat - R, ph = Math.acos(Math.max(-1, Math.min(1, f / R)));
@@ -2796,6 +2802,48 @@ if (typeof module !== 'undefined' && module.exports) {
     L.push('G0 Z' + f3(o.hop));
   }
 
+  // ---------- Slots ----------
+  // A slot along X with round ends: its middle line c each way from the
+  // center, rho the ends' radius. Counter-clockwise from the right end's
+  // bottom; rho 0, the middle line out and back.
+  function slotLap(c, rho, step) {
+    var pts = [], n = Math.max(2, Math.ceil(Math.PI / (step || Math.PI / 90))), i, a;
+    if (!(rho > 1e-9)) return [{ x: c, y: 0 }, { x: -c, y: 0 }];
+    for (i = 0; i <= n; i++) { a = -Math.PI / 2 + Math.PI * i / n; pts.push({ x: c + rho * Math.cos(a), y: rho * Math.sin(a) }); }
+    for (i = 0; i <= n; i++) { a = Math.PI / 2 + Math.PI * i / n; pts.push({ x: -c + rho * Math.cos(a), y: rho * Math.sin(a) }); }
+    return pts;
+  }
+  // A slot (h.diameter wide, h.length end to end, along X), cleared: each
+  // pass ramps down along its middle line, runs it end to end, then laps
+  // out to the edge. A slot the bit's width is only the middle line.
+  function slotHole(L, h, o, levels) {
+    var r = o.bitDiameter / 2, R = Math.max(0, h.diameter / 2 - r), c = h.length / 2 - h.diameter / 2, prev = 0;
+    var step = Math.max(0.05, o.bitDiameter * (o.stepoverPct || 40) / 100), rings = [];
+    for (var rr = step; rr < R - 1e-6; rr += step) rings.push(rr);
+    if (R > 1e-6) rings.push(R);
+    var line = [{ x: h.x - c, y: h.y }, { x: h.x + c, y: h.y }], sg = segmentsOf(line);
+    L.push('G0 X' + f4(line[0].x) + ' Y' + f4(line[0].y));
+    L.push('G0 Z' + f3(o.hop));
+    levels.forEach(function (d) {
+      var target = -d;
+      // Back at the left end of the middle line after each pass.
+      L.push('G1 X' + f4(line[0].x) + ' Y' + f4(line[0].y) + ' F' + o.feedRate);
+      rampIn(L, sg, 0, 2 * c, prev, target, o.feedRate, o.plungeFeedRate);
+      L.push('G1 X' + f4(line[1].x) + ' Y' + f4(line[1].y) + ' F' + o.feedRate);
+      L.push('G1 X' + f4(line[0].x) + ' Y' + f4(line[0].y));
+      rings.forEach(function (rho) {
+        var pts = slotLap(c, rho), k = 0, best = Infinity;
+        // From the lap's point nearest the left end, so the step out is short.
+        pts.forEach(function (q, i) { var dd = Math.hypot(q.x + c, q.y); if (dd < best) { best = dd; k = i; } });
+        pts = pts.slice(k).concat(pts.slice(0, k));
+        L.push('G1 X' + f4(h.x + pts[0].x) + ' Y' + f4(h.y + pts[0].y));
+        lap2(L, h, pts, null, o, r, false);
+      });
+      prev = target;
+    });
+    L.push('G0 Z' + f3(o.hop));
+  }
+
   // Cut Out (o.holeCut 'out'): a lightening hole or spoke window cut round
   // its edge only, the piece inside held by two tabs (Holding Tabs' width
   // and height) to knock out after; much quicker than clearing it on a big
@@ -2841,6 +2889,7 @@ if (typeof module !== 'undefined' && module.exports) {
   // How far a hole reaches from its center (the bit's dog-bones included).
   function boreReach(h, r) {
     if (h.shape === 'window') return h.win.Ro;
+    if (h.shape === 'slot') return h.length / 2;
     if (h.shape === 'hex') return (h.diameter / 2 - r) / Math.cos(Math.PI / 6) + hexBone(r) + r;
     if (h.shape === 'keyway') return Math.max(h.diameter / 2, Math.hypot(h.keyWidth / 2, h.diameter / 2 + h.keyDepth));
     return h.diameter / 2;
@@ -2856,11 +2905,12 @@ if (typeof module !== 'undefined' && module.exports) {
     var hex = h.shape === 'hex', G = o.direction === 'climb' ? 'G3' : 'G2', ccw = o.direction === 'climb';
     var r = o.bitDiameter / 2, R = h.diameter / 2 - r, step = Math.max(0.05, o.bitDiameter * (o.stepoverPct || 40) / 100);
     var levels = depthLevels(h.depth, o.depthOfCut, null);
-    L.push(comment(h.label + ': ' + (h.shape === 'window' ? h.win.w.toFixed(2) + ' mm wide, ' + h.win.Ri.toFixed(2) + '-' + h.win.Ro.toFixed(2) + ' mm out' : h.diameter.toFixed(2) + ' mm') + (hex ? ' across the flats' : h.shape === 'dflat' ? ', ' + h.flat.toFixed(2) + ' mm across the flat' :
+    L.push(comment(h.label + ': ' + (h.shape === 'window' ? h.win.w.toFixed(2) + ' mm wide, ' + h.win.Ri.toFixed(2) + '-' + h.win.Ro.toFixed(2) + ' mm out' : h.shape === 'slot' ? h.diameter.toFixed(2) + ' x ' + h.length.toFixed(2) + ' mm' : h.diameter.toFixed(2) + ' mm') + (hex ? ' across the flats' : h.shape === 'dflat' ? ', ' + h.flat.toFixed(2) + ' mm across the flat' :
       h.shape === 'keyway' ? ', keyway ' + h.keyWidth.toFixed(2) + ' mm wide, ' + h.keyDepth.toFixed(2) + ' mm deep' : '') + ', ' + h.depth.toFixed(2) + ' mm deep'));
     if (h.shape === 'dflat') { dHole(L, h, o, levels); return; }
     if (cutOut(L, h, o)) return;
     if (h.shape === 'window') { windowHole(L, h, o, levels); return; }
+    if (h.shape === 'slot') { slotHole(L, h, o, levels); return; }
     L.push('G0 X' + f4(h.x) + ' Y' + f4(h.y));
     L.push('G0 Z' + f3(o.hop));
     if (R < 0.01 && h.shape !== 'keyway') {
@@ -3068,6 +3118,23 @@ if (typeof module !== 'undefined' && module.exports) {
       if (!(d >= o.bitDiameter - 1e-6)) probs.push('The rack’s screw holes must be at least the bit’s diameter (Gear B’s Bore)');
       else if (d > b.height - 2 * Math.max(1, 0.5 * o.bitDiameter)) probs.push('The rack’s screw holes don’t fit in its bar: smaller holes, or a taller Rack Height');
       else for (var k = 0; k < n; k++) out.push({ label: 'Rack screw hole ' + (k + 1), diameter: d, shape: 'round', dx: b.length * (k + 0.5) / n, dy: b.root - b.height / 2 });
+    }
+    // Two slots for pins or bearings to slide in, along the rack, in the
+    // middle of its bar: g.slots { width, length }; a blank length spans
+    // 10-40 % and 60-90 % of the rack (30 % each, centered at 25 and 75 %).
+    var sl = g.slots;
+    if (sl) {
+      var edge = Math.max(1, 0.5 * o.bitDiameter), sw = sl.width, len = sl.length > 0 ? sl.length : 0.3 * b.length;
+      if (!(sw >= o.bitDiameter - 1e-6)) probs.push('The rack’s Slot Width must be at least the bit’s diameter (' + o.bitDiameter.toFixed(2) + ' mm)');
+      else if (sw > b.height - 2 * edge + 1e-9) probs.push('The rack’s slots don’t fit in its bar: narrower slots, or a taller Rack Height (' + (sw + 2 * edge).toFixed(2) + ' mm or more)');
+      else if (!(len > sw + 1e-6)) probs.push('The rack’s Slot Length must be more than its Slot Width');
+      else if (len > b.length / 2 - 2 * edge + 1e-9) probs.push('The rack’s Slot Length is more than half the rack: at most ' + (Math.floor((b.length / 2 - 2 * edge) * 100) / 100).toFixed(2) + ' mm, or a longer rack');
+      else {
+        var slots = [0.25, 0.75].map(function (f, i) { return { label: 'Rack slot ' + (i + 1), diameter: sw, length: len, shape: 'slot', dx: f * b.length, dy: b.root - b.height / 2 }; });
+        var hit = out.some(function (q) { return slots.some(function (t) { return Math.abs(q.dx - t.dx) < len / 2 + q.diameter / 2 + edge; }); });
+        if (hit) probs.push('The rack’s screw holes land on its slots: no Rack Screw Holes, or 1 (in the middle)');
+        else out = out.concat(slots);
+      }
     }
     return { holes: out, problems: probs };
   }
@@ -3635,7 +3702,7 @@ if (typeof module !== 'undefined' && module.exports) {
     'gr-flat-a': ['length', 0, 500, 'Gear A Across the Flat', null], 'gr-flat-b': ['length', 0, 500, 'Gear B Across the Flat', null],
     'gr-keyw-a': ['length', 0, 500, 'Gear A Key Width', null], 'gr-keyw-b': ['length', 0, 500, 'Gear B Key Width', null],
     'gr-keyd-a': ['length', 0, 500, 'Gear A Key Depth', null], 'gr-keyd-b': ['length', 0, 500, 'Gear B Key Depth', null],
-    'gr-cd': ['length', 0, 5000, 'Center Distance', null], 'gr-rack-h': ['length', 1, 500, 'Rack Height', 12], 'gr-ring-w': ['length', 1, 500, 'Rim Width', 12], 'gr-spoke-w': ['length', 0, 500, 'Spoke Width', null], 'gr-ratio': ['count', 0.01, 100, 'Ratio', 2],
+    'gr-cd': ['length', 0, 5000, 'Center Distance', null], 'gr-rack-h': ['length', 1, 500, 'Rack Height', 12], 'gr-slot-w': ['length', 0.1, 500, 'Slot Width', 8], 'gr-slot-l': ['length', 0.1, 5000, 'Slot Length', null], 'gr-ring-w': ['length', 1, 500, 'Rim Width', 12], 'gr-spoke-w': ['length', 0, 500, 'Spoke Width', null], 'gr-ratio': ['count', 0.01, 100, 'Ratio', 2],
     'gr-design-ratio': ['count', 0.01, 100, 'Ratio', null], 'gr-planets': ['whole', 2, 8, 'Planets', 3], 'gr-match-teeth': ['whole', 6, 400, 'Its Teeth', null], 'gr-match-od': ['length', 1, 5000, 'Across Its Tips', null],
     'gr-fit-w': ['length', 1, 10000, 'Must Fit: Width', null], 'gr-board': ['length', 1, 200, 'Board Thickness', null], 'gr-fit-h': ['length', 1, 10000, 'Must Fit: Height', null], 'gr-pl-ratio': ['count', 2.01, 1000, 'Ratio', null], 'gr-design-od': ['length', 1, 5000, 'Gear A Outside Ø', null],
     'gr-holes-a': ['whole', 0, 24, 'Gear A Lightening Holes', 5], 'gr-holes-b': ['whole', 0, 24, 'Gear B Lightening Holes', 0],
@@ -3703,10 +3770,12 @@ if (typeof module !== 'undefined' && module.exports) {
       var f = FIELDS[id], w = state.written[id], v = w && w.text === $(id).value ? w.v : read(id);
       s[id] = v;
       if (id === 'gr-delay' && state.spindleOnDelayS) return;
-      var optional = /^gr-(clearance|gap|frame-[ab]|flat-[ab]|keyw-[ab]|keyd-[ab]|cd|spoke-w|design-ratio|design-od|pl-ratio|match-teeth|match-od|fit-w|fit-h|board)$|^gt-ratio$/.test(id) || (id === 'gr-ratio' && $('gr-b-mode').value !== 'ratio');
+      var optional = /^gr-(clearance|gap|frame-[ab]|flat-[ab]|keyw-[ab]|keyd-[ab]|cd|spoke-w|design-ratio|design-od|pl-ratio|match-teeth|match-od|fit-w|fit-h|board|slot-l)$|^gt-ratio$/.test(id) || (id === 'gr-ratio' && $('gr-b-mode').value !== 'ratio');
       if (id === 'gr-ratio' && $('gr-b-mode').value !== 'ratio') { s[id] = v; return; }
       // Stock size: only checked when it's set (Auto takes the machine's travel).
       if (/^gr-stock-[wh]$/.test(id) && !$('gr-stock-on').checked) return;
+      // Pin slots: only checked on a rack with them on.
+      if (/^gr-slot-[wl]$/.test(id) && !(isRack() && $('gr-slots-on').checked)) return;
       // Named as the menus on their labels say: Gear A Spokes, Gear A D Bore...
       var nm = f[3], km = /^gr-(holes|bore)-([ab])$/.exec(id);
       var sp = isRack() ? 'Rack' : isRing() ? 'Ring' : null;
@@ -3789,7 +3858,7 @@ if (typeof module !== 'undefined' && module.exports) {
       spindleRpm: Math.round(s['gr-rpm']), spindleDelay: s['gr-delay'], firmwareSpindleDelay: state.spindleOnDelayS || 0, mist: $('gr-mist').checked, flood: $('gr-flood').checked,
       depth: job === 'frame' ? s['gr-frame-depth'] : s['gr-depth'], depthOfCut: job === 'frame' ? s['gr-frame-step'] : s['gr-step'],
       tabs: $('gr-tabs-on').checked ? { count: s['gr-tabs'], width: s['gr-tab-w'], height: s['gr-tab-h'] } : null,
-      gears: { A: gearOpts(s, 'a'), B: Object.assign(gearOpts(s, 'b'), isRack() ? { kind: 'rack', rackHeight: s['gr-rack-h'], boreShape: 'round', holeStyle: 'round' }
+      gears: { A: gearOpts(s, 'a'), B: Object.assign(gearOpts(s, 'b'), isRack() ? { kind: 'rack', rackHeight: s['gr-rack-h'], boreShape: 'round', holeStyle: 'round', slots: $('gr-slots-on').checked ? { width: s['gr-slot-w'], length: s['gr-slot-l'] > 0 ? s['gr-slot-l'] : null } : null }
         : isRing() ? { kind: 'ring', rim: s['gr-ring-w'], boreShape: 'round', holeStyle: 'round' } : {}) },
       centerDistance: s['gr-cd'] > 0 && !isRack() && !isRing() && !isPlanet() ? s['gr-cd'] : null,
       planetary: isPlanet() ? { planets: s['gr-planets'], sun: s['gr-teeth-a'], planet: s['gr-teeth-b'], ring: s['gr-teeth-a'] + 2 * s['gr-teeth-b'], rim: s['gr-ring-w'] } : null,
@@ -3930,6 +3999,8 @@ if (typeof module !== 'undefined' && module.exports) {
     showPlanetOptions(s, errs);
     showStandard();
     if (s['gr-bit'] > 0) $('gr-gap').placeholder = show(GC.gapMinimum(s['gr-bit'])) + ' (least)';
+    // Slot Length blank: 30 % of the rack (its teeth times the pitch).
+    $('gr-slot-l').placeholder = moduleFromSize() > 0 && s['gr-teeth-b'] > 0 ? show(0.3 * s['gr-teeth-b'] * Math.PI * moduleFromSize()) + ' (30%)' : '30% of the rack';
     var minM = s['gr-bit'] > 0 ? G.minModule({ pressureDeg: Number($('gr-pa').value), bitRadius: s['gr-bit'] / 2, backlash: s['gr-backlash'] || 0,
       clearance: s['gr-clearance'] != null && !errs['gr-clearance'] ? s['gr-clearance'] : null }) : NaN;
     var mode = $('gr-size-mode').value;
@@ -5786,6 +5857,10 @@ if (typeof module !== 'undefined' && module.exports) {
   }
   // The stock's fields while Set Stock Size is on (kept in place, so the
   // card doesn't jump); the machine's travel beside them.
+  // Pin Slots: Slot Width and Length shown when it's on.
+  function showSlotFields() {
+    ROOT.querySelectorAll('.gr-slot-field').forEach(function (f) { f.style.visibility = $('gr-slots-on').checked ? '' : 'hidden'; });
+  }
   function showStockFields() {
     var on = $('gr-stock-on').checked, t = state.travel, u = ' ' + state.unit;
     ['gr-stock-w', 'gr-stock-h'].forEach(function (id) { $(id).closest('.gr-field').style.visibility = on ? '' : 'hidden'; });
@@ -5814,6 +5889,9 @@ if (typeof module !== 'undefined' && module.exports) {
     if ((m = /^Gear ([AB])’s Key Width/.exec(t))) return 'gr-keyw-' + m[1].toLowerCase();
     if ((m = /^Gear ([AB])’s Key Depth/.exec(t))) return 'gr-keyd-' + m[1].toLowerCase();
     if (/Center Distance/.test(t)) return 'gr-cd';
+    if (/^The rack’s screw holes land on its slots/.test(t)) return 'gr-holes-b';
+    if (/^The rack’s (Slot Width|slots don)/.test(t)) return 'gr-slot-w';
+    if (/^The rack’s Slot Length/.test(t)) return 'gr-slot-l';
     if (/^The (rack|ring)’s screw holes/.test(t)) return 'gr-bore-b';
     if (/^The ring needs at least/.test(t)) return 'gr-teeth-b';
     if ((m = /^Gear ([AB])’s (lightening holes|spoke windows|Spokes)/.exec(t))) return 'gr-holes-' + m[1].toLowerCase();
@@ -6210,7 +6288,7 @@ if (typeof module !== 'undefined' && module.exports) {
       // A field as written keeps the exact value it was written from.
       Object.keys(FIELDS).forEach(function (id) { var w = state.written[id], x = w && w.text === $(id).value ? w.v : read(id); if (x != null && !isNaN(x)) v[id] = x; });
       ['gr-size-mode', 'gr-pa', 'gr-material', 'gr-feeds-style', 'gr-flutes', 'gr-job', 'gr-origin', 'gr-direction', 'gr-bore-shape-a', 'gr-bore-shape-b', 'gr-b-mode', 'gr-holes-style-a', 'gr-holes-style-b', 'gr-design-by', 'gr-design-mode', 'gr-hole-cut', 'gr-pl-by'].forEach(function (id) { v[id] = $(id).value; });
-      ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path', 'gr-stock-on'].forEach(function (id) { v[id] = $(id).checked; });
+      ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path', 'gr-stock-on', 'gr-slots-on'].forEach(function (id) { v[id] = $(id).checked; });
       v.firstCutDone = !!state.firstCutDone; v.generatedOnce = !!state.generatedOnce;
       v.module = moduleFromSize(); v.nested = true; v.gapSpace = true; v.feedsAuto = state.feedsAuto; v.cutTool = state.cutTool || null; v.view = state.view === 'help' ? 'pair' : state.view;
       v.saveFiles = $('gr-gen-pair').parentNode.querySelector('.gr-save-files').checked;
@@ -6222,7 +6300,7 @@ if (typeof module !== 'undefined' && module.exports) {
   }
   function restore() {
     var v = (initialConfig && initialConfig.v) || null;
-    var imperialDefaults = { 'gr-bit': 3.175, 'gr-backlash': 0.3048, 'gr-bore-a': 7.9375, 'gr-bore-b': 7.9375, 'gr-depth': 13.208, 'gr-tab-w': 3.96875, 'gr-tab-h': 1.5875, 'gr-frame-depth': 19.558, 'gt-axle': 7.9375, 'gt-tube': 12.7 };
+    var imperialDefaults = { 'gr-bit': 3.175, 'gr-backlash': 0.3048, 'gr-bore-a': 7.9375, 'gr-bore-b': 7.9375, 'gr-slot-w': 7.9375, 'gr-depth': 13.208, 'gr-tab-w': 3.96875, 'gr-tab-h': 1.5875, 'gr-frame-depth': 19.558, 'gt-axle': 7.9375, 'gt-tube': 12.7 };
     // Saved before both gears were nested: the old default gap (6 mm, a
     // quarter inch) was room the nesting makes up; any other gap was chosen.
     if (v && !v.nested && v['gr-gap'] != null && (Math.abs(v['gr-gap'] - 6) < 1e-6 || Math.abs(v['gr-gap'] - 6.35) < 1e-6)) v['gr-gap'] = 0;
@@ -6236,10 +6314,12 @@ if (typeof module !== 'undefined' && module.exports) {
     });
     ['gr-size-mode', 'gr-pa', 'gr-material', 'gr-feeds-style', 'gr-flutes', 'gr-job', 'gr-origin', 'gr-direction', 'gr-bore-shape-a', 'gr-bore-shape-b', 'gr-b-mode', 'gr-holes-style-a', 'gr-holes-style-b', 'gr-design-by', 'gr-design-mode', 'gr-hole-cut', 'gr-pl-by'].forEach(function (id) { if (v && v[id] != null) $(id).value = v[id]; });
     $('gt-hole-cut').value = $('gr-hole-cut').value;
-    ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path', 'gr-stock-on'].forEach(function (id) { if (v && v[id] != null) $(id).checked = !!v[id]; });
+    ['gr-mist', 'gr-flood', 'gr-tabs-on', 'gr-show-path', 'gr-stock-on', 'gr-slots-on'].forEach(function (id) { if (v && v[id] != null) $(id).checked = !!v[id]; });
+    if (!(v && v['gr-slots-on'] != null)) $('gr-slots-on').checked = false;
     // Saved before Set Stock Size: Auto, as it was cut then.
     if (v && v['gr-stock-on'] == null) $('gr-stock-on').checked = false;
     showStockFields();
+    showSlotFields();
     state.pairMode = /^(teeth|ratio)$/.test($('gr-b-mode').value) ? $('gr-b-mode').value : state.pairMode || 'teeth';
     $('gt-stages').value = v && v['gt-stages'] != null ? v['gt-stages'] : '0';
     $('gt-same').checked = !!(v && v['gt-same']);
@@ -7002,6 +7082,7 @@ if (typeof module !== 'undefined' && module.exports) {
       if (id === 'gr-material' || id === 'gr-feeds-style' || id === 'gr-flutes') fillFeeds(false);
       if (id === 'gr-bit' && state.feedsAuto) fillFeeds(true);
       if (id === 'gr-stock-on') stockSwitched();
+      if (id === 'gr-slots-on') { showSlotFields(); refreshSteppers(); }
       if (id === 'gr-tabs-on') ROOT.querySelectorAll('.gr-tab-field').forEach(function (f) { f.style.visibility = $('gr-tabs-on').checked ? '' : 'hidden'; });
       touch();
     });

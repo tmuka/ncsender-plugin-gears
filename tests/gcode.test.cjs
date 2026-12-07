@@ -311,6 +311,58 @@ test('a rack: cut a bit radius out from it, tabs on its bottom edge, screw holes
   assert.match(GC.generate({ ...base, job: 'frame', gears: { A: base.gears.A, B: { kind: 'rack', teeth: 12, rackHeight: 12 } } }).problems.join(), /Frame Holes is for two gears/);
 });
 
+test('rack pin slots: 10-40 % and 60-90 % along the bar, cleared inside their edge, safe; refused when they don’t fit', () => {
+  const r = base.bitDiameter / 2, L = 12 * Math.PI * base.module;
+  for (const width of [8, base.bitDiameter]) for (const job of ['B', 'both']) for (const direction of ['conventional', 'climb']) {
+    const o = { ...base, job, direction, gears: { A: { teeth: 18, bore: 8, holes: 0 }, B: { kind: 'rack', teeth: 12, rackHeight: 12, bore: 4, holes: 1, slots: { width, length: null } } } };
+    const res = GC.generate(o);
+    assert.deepEqual(res.problems, []);
+    const part = res.parts.find((q) => q.key === 'B'), at = (h) => ({ ...h, x: part.x + h.dx, y: part.y + h.dy });
+    const all = GC.rackHoles(o.gears.B, res.info.B, o).holes.map(at), screw = all.find((h) => /Rack screw hole/.test(h.label)), slots = all.filter((h) => h.shape === 'slot');
+    assert.equal(slots.length, 2);
+    // Blank length: 30 % of the rack each, centered a quarter of the rack either side of its middle (the one screw hole).
+    slots.forEach((h, i) => {
+      assert.ok(Math.abs(h.length - 0.3 * L) < 1e-9 && h.diameter === width);
+      assert.ok(Math.abs(h.x - (screw.x + (i ? 1 : -1) * L / 4)) < 1e-9 && Math.abs(h.y - screw.y) < 1e-9, h.label + ' at ' + h.x);
+    });
+    const moves = run(res.gcode);
+    for (const [i, h] of slots.entries()) {
+      const c = h.length / 2 - h.diameter / 2, R = h.diameter / 2 - r, a = { x: h.x - c, y: h.y }, b = { x: h.x + c, y: h.y };
+      const cut = moves.filter((m) => new RegExp('^\\(Rack slot ' + (i + 1) + ':').test(m.section) && m.g > 0 && m.z < 0);
+      assert.ok(cut.length > 10, h.label);
+      let far = 0, deepest = 0;
+      for (const m of cut) {
+        const d = G.distToSegment({ x: m.x, y: m.y }, a, b);
+        assert.ok(d <= R + 1e-3, `${width} ${job} ${direction}: ${(d - R).toFixed(4)} past the slot's edge at ${m.line}`);
+        if (Math.abs(m.z + o.depth) < 1e-6) far = Math.max(far, d);
+        deepest = Math.min(deepest, m.z);
+      }
+      assert.ok(far >= R - 1e-3, `${width}: reaches the edge (${far.toFixed(3)} of ${R.toFixed(3)})`);
+      assert.ok(Math.abs(deepest + o.depth) < 1e-6, 'through');
+      // End to end at full depth.
+      const ends = cut.filter((m) => Math.abs(m.z + o.depth) < 1e-6).map((m) => m.x - h.x);
+      assert.ok(Math.min(...ends) <= -c - R + 1e-3 && Math.max(...ends) >= c + R - 1e-3);
+    }
+    for (const m of moves) {
+      assert.ok(m.z >= -o.depth - 1e-6, m.line);
+      if (m.g === 0) assert.ok(m.z >= 0 || (m.x === m.x0 && m.y === m.y0), 'rapid at depth: ' + m.line);
+      if (m.g > 0 && m.z < m.z0 - 1e-6 && m.z < 0) assert.ok(m.f * Math.max(0, m.z0 - m.z - 0.001) / Math.hypot(m.len, m.z0 - m.z) <= o.plungeFeedRate * 1.02, m.line);
+    }
+  }
+  // A typed length: both slots that long.
+  const ot = { ...base, job: 'B', gears: { A: base.gears.A, B: { kind: 'rack', teeth: 12, rackHeight: 12, bore: 4, holes: 0, slots: { width: 6, length: 25 } } } }, typed = GC.generate(ot);
+  assert.deepEqual(typed.problems, []);
+  assert.deepEqual(GC.rackHoles(ot.gears.B, typed.info.B, ot).holes.map((h) => h.length), [25, 25]);
+  assert.equal(typed.gcode.split('\n').filter((l) => /^\(Rack slot \d: 6\.00 x 25\.00 mm/.test(l)).length, 2);
+  const bad = (sl, B) => GC.generate({ ...base, job: 'B', gears: { A: base.gears.A, B: { kind: 'rack', teeth: 12, rackHeight: 12, bore: 4, holes: 0, slots: sl, ...B } } }).problems.join(' | ');
+  assert.match(bad({ width: 2, length: null }), /Slot Width must be at least the bit/);
+  assert.match(bad({ width: 10, length: null }), /slots don’t fit in its bar/);
+  assert.match(bad({ width: 8, length: 7 }), /Slot Length must be more than its Slot Width/);
+  assert.match(bad({ width: 8, length: 70 }), /Slot Length is more than half the rack/);
+  assert.match(bad({ width: 8, length: null }, { holes: 2 }), /screw holes land on its slots/);
+  assert.equal(bad(null), '');
+});
+
 test('a ring gear: its teeth cut from inside a bit radius from them, its outside, tabs, screw holes, safe', () => {
   const r = base.bitDiameter / 2;
   for (const job of ['B', 'both']) for (const direction of ['conventional', 'climb']) {
