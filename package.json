@@ -10,6 +10,6 @@
     "build": "bash .scripts/build.sh"
   },
   "devDependencies": {
-    "ncsender-unit-input": "github:tmuka/ncsender-unit-input#v0.1.8"
+    "ncsender-unit-input": "github:tmuka/ncsender-unit-input#v0.2.0-beta.1"
   }
 }

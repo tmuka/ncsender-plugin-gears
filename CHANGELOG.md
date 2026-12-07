@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Hold and drag on a number field to change it** (unit-input v0.2.0-beta.1, `wireScrub`): right or up is more, left
+  or down less, faster the further the drag goes, Shift for fine steps; a tap still puts the cursor in to type. A blank
+  field (Center Distance, Tip Clearance) starts from the value it would use; a dragged feed stays when the bit changes.
 - **Pin slots in a rack:** the Rack and Pinion's **Pin Slots** switch adds two slots along the rack's bar, for pins or
   bearings that guide it as it slides. **Slot Width** across and **Slot Length** end to end; blank, each is 30 % of
   the rack, spanning 10-40 % and 60-90 % of its length. Cleared out from a ramp along the slot's middle, round at the
