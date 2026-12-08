@@ -1219,14 +1219,16 @@ var STEPPER_CSS = '.nc-step{display:flex;align-items:stretch;width:100%;height:3
   '.nc-step-btn:active:not(:disabled){background:color-mix(in srgb,var(--color-accent,#1abc9c) 35%,var(--color-surface,#fff)) !important}' +
   '.nc-step-btn:disabled{opacity:.4;cursor:default}';
 
-var SCRUB_CSS = 'input[data-scrub]{cursor:ew-resize;touch-action:none}input[data-scrub]:focus{cursor:text}' +
+var SCRUB_CSS = 'input[data-scrub]{cursor:ew-resize;touch-action:pan-y}input[data-scrub]:focus{cursor:text}' +
   'input.nc-scrub-live{border-color:var(--color-accent,#1abc9c) !important}.nc-step:has(.nc-scrub-live){border-color:var(--color-accent,#1abc9c)}' +
   'body.nc-scrubbing,body.nc-scrubbing *{user-select:none !important;-webkit-user-select:none !important;cursor:ew-resize !important}';
 
 /**
  * Hold and drag on a number field to change it, like a slider handle:
  * right or up is more, left or down less (a field with no room on one side
- * can be dragged along another). A click without a drag still puts the
+ * can be dragged along another). A finger or pen drags sideways only, as a
+ * range slider on a phone: a touch that starts mostly up or down is a
+ * scroll (the page scrolls, touch-action pan-y) and changes nothing. A click without a drag still puts the
  * cursor in the field to type. The field's step is the unit of the drag
  * (data-step, else unitStep's for its data-unit: 1 mm or 1/16"), 4 px for
  * each; the further the drag goes from where it started the faster it
@@ -1236,7 +1238,8 @@ var SCRUB_CSS = 'input[data-scrub]{cursor:ew-resize;touch-action:none}input[data
  *
  * Each change fires `input` on the field (opts.onStep(el) too, if given);
  * the release of a drag that changed the value fires `change`, then
- * opts.onCommit(el). opts.events === false: no events, only the callbacks.
+ * opts.onCommit(el). A drag the browser cancels (it took the touch for a
+ * scroll) puts the value back, with an `input`, and commits nothing. opts.events === false: no events, only the callbacks.
  * opts: imperial (boolean or function), stepOf(el, imperial) -> { step, min,
  * max } as for wireSteppers, pxPerStep (4), startOf(el) -> the number a
  * drag on a blank field starts from (default 0; a blank that means "auto"
@@ -1277,16 +1280,20 @@ function wireScrub(el, opts) {
   function noDrag(e) { e.preventDefault(); }
   function down(e) {
     if (el.disabled || el.readOnly || e.button > 0) return;
-    var s = spec(), x0 = e.clientX, y0 = e.clientY || 0, last = e.clientX - (e.clientY || 0), live = false, start = el.value, had = doc.activeElement === el;
+    // A finger or pen: sideways only (up and down scroll the page); a mouse: along right-and-up.
+    var touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+    var along = function (p) { return touch ? p.clientX : p.clientX - (p.clientY || 0); };
+    var s = spec(), x0 = e.clientX, y0 = e.clientY || 0, from = along(e), last = from, live = false, start = el.value, had = doc.activeElement === el;
     // Kept inside the limits, so a drag past one turns back at once.
     var clamp = function (v) { return Math.min(s.max, Math.max(s.min, v)); }, acc = clamp(valueOf()), id = e.pointerId;
     var mine = function (m) { return id == null || m.pointerId == null || m.pointerId === id; };
     if (!had) e.preventDefault(); // no text selection or text drag starts; a click without a drag focuses the field when the pointer goes up
     function move(m) {
       if (!mine(m)) return;
-      var pos = m.clientX - (m.clientY || 0), from = x0 - y0; // along right-and-up
+      var pos = along(m), dx = Math.abs(m.clientX - x0), dy = Math.abs((m.clientY || 0) - y0);
       if (!live) {
-        if (Math.abs(m.clientX - x0) < 5 && Math.abs((m.clientY || 0) - y0) < 5) return;
+        if (dx < 5 && dy < 5) return;
+        if (touch && dy >= dx) return detach(); // a scroll: left to the page, the value untouched
         live = true; last = from; el.blur(); // the first 5 px count too
         el.classList.add('nc-scrub-live'); if (doc.body) doc.body.classList.add('nc-scrubbing');
         var sel = doc.defaultView && doc.defaultView.getSelection && doc.defaultView.getSelection(); if (sel) sel.removeAllRanges();
@@ -1302,10 +1309,23 @@ function wireScrub(el, opts) {
       }
       m.preventDefault();
     }
+    function detach() {
+      doc.removeEventListener('pointermove', move, true); doc.removeEventListener('pointerup', up, true); doc.removeEventListener('pointercancel', cancel, true);
+      el.classList.remove('nc-scrub-live'); if (doc.body) doc.body.classList.remove('nc-scrubbing');
+    }
+    // The browser took the touch (a scroll): no focus, the value put back, nothing committed.
+    function cancel(c) {
+      if (c && !mine(c)) return;
+      detach();
+      if (live && el.value !== start) {
+        el.value = start;
+        if (opts.events !== false) fire('input');
+        if (opts.onStep) opts.onStep(el);
+      }
+    }
     function up(u) {
       if (u && !mine(u)) return;
-      doc.removeEventListener('pointermove', move, true); doc.removeEventListener('pointerup', up, true); doc.removeEventListener('pointercancel', up, true);
-      el.classList.remove('nc-scrub-live'); if (doc.body) doc.body.classList.remove('nc-scrubbing');
+      detach();
       if (!live) { if (!had) el.focus(); return; }
       if (el.value !== start) {
         if (opts.events !== false) fire('change');
@@ -1313,7 +1333,7 @@ function wireScrub(el, opts) {
       }
     }
     // On the document: the pointer leaves the small field while dragging.
-    doc.addEventListener('pointermove', move, true); doc.addEventListener('pointerup', up, true); doc.addEventListener('pointercancel', up, true);
+    doc.addEventListener('pointermove', move, true); doc.addEventListener('pointerup', up, true); doc.addEventListener('pointercancel', cancel, true);
   }
   el.setAttribute('data-scrub', '');
   el.addEventListener('pointerdown', down); el.addEventListener('dragstart', noDrag);
