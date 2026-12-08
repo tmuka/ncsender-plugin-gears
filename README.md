@@ -148,8 +148,11 @@ marble machines and kinetic art. Not for anything that could hurt someone if a t
 - **Rack and pinion:** the **Rack and Pinion** button at the top of the Gear Pair tab makes Gear B a straight **rack** with that many teeth, Gear A
   its pinion: the same tooth size, pressure angle, backlash and bit-rounded roots, on a bar **Rack
   Height** deep under the teeth, with screw holes along it (Gear B's Bore and Holes fields become
-  the screw holes' size and count). It's cut from outside with tabs on its flat bottom edge. The
-  preview rolls the pinion along it, and the facts give the rack's travel a turn and where to mount
+  the screw holes' size and count). **Pin Slots** adds two slots along the bar, for pins or bearings
+  that guide the rack as it slides: **Slot Width** across (the pin's, a little over), **Slot Length**
+  end to end (blank: 30 % of the rack, so they span 10-40 % and 60-90 % of its length). They're cleared
+  out, round at the ends; a slot the bit's width is one line. It's cut from outside with tabs on its
+  flat bottom edge. The preview rolls the pinion along it, and the facts give the rack's travel a turn and where to mount
   it: its pitch line and bottom edge from the pinion's axle.
 - **Ring gears:** the **Ring and Pinion** button makes Gear B a **ring** (an internal gear) with its teeth inside and
   Gear A its pinion turning inside it, the same way: for planetary gears and compact reductions. The

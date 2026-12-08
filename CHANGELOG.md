@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Hold and drag on a number field to change it** (unit-input v0.2.1, `wireScrub`): right (or, with a mouse, up)
+  is more, faster the further the drag goes, Shift for fine steps; a tap still puts the cursor in to type. On the
+  touchscreen only a sideways drag changes it: a swipe up or down scrolls the dialog, as a slider does. A blank
+  field (Center Distance, Tip Clearance) starts from the value it would use; a dragged feed stays when the bit changes.
+- **Pin slots in a rack:** the Rack and Pinion's **Pin Slots** switch adds two slots along the rack's bar, for pins or
+  bearings that guide it as it slides. **Slot Width** across and **Slot Length** end to end; blank, each is 30 % of
+  the rack, spanning 10-40 % and 60-90 % of its length. Cleared out from a ramp along the slot's middle, round at the
+  ends (a slot the bit's width is one line); refused, with what would fit, when they don't fit the bar or land on the
+  screw holes. Saved with the settings.
+
 ## 0.7.9: Slower spindle for big bits, safer touch steppers
 
 - **Big and many-flute bits turn slower rather than rub:** a bit whose chip needs more than 4000 mm/min (a 1/4"
