@@ -359,7 +359,16 @@ test('rack pin slots: 10-40 % and 60-90 % along the bar, cleared inside their ed
   assert.match(bad({ width: 10, length: null }), /slots don’t fit in its bar/);
   assert.match(bad({ width: 8, length: 7 }), /Slot Length must be more than its Slot Width/);
   assert.match(bad({ width: 8, length: 70 }), /Slot Length is more than half the rack/);
-  assert.match(bad({ width: 8, length: null }, { holes: 2 }), /screw holes land on its slots/);
+  assert.match(bad({ width: 8, length: null }, { holes: 2 }), /screw holes land on its slots: no Rack Screw Holes, or 1 \(in the middle\)/);
+  // Long slots leave no room for one in the middle: shorter slots instead.
+  assert.match(bad({ width: 8, length: 60 }, { holes: 1 }), /screw holes land on its slots: no Rack Screw Holes, or shorter slots/);
+  // A blank length on a rack too short for slots: said of the rack, not the empty field.
+  // (Module 1 with a 0.8 mm bit: 3 teeth make a 9.4 mm rack; a third of it is under twice the 1 mm wall.)
+  const tiny = (len, teeth) => GC.generate({ ...base, module: 1, backlash: 0.1, clearance: null, bitDiameter: 0.8, depth: 6, depthOfCut: 2, tabs: { count: 3, width: 2, height: 1 }, job: 'B',
+    gears: { A: { teeth: 36, bore: 3, holes: 0 }, B: { kind: 'rack', teeth, rackHeight: 6, bore: 2, holes: 0, slots: { width: 1, length: len } } } }).problems.join(' | ');
+  assert.equal(tiny(null, 3), 'The rack is too short for pin slots: more Rack Teeth, or no Pin Slots');
+  assert.match(tiny(4, 3), /Slot Length is more than half the rack/);
+  assert.equal(tiny(null, 4), '');
   assert.equal(bad(null), '');
 });
 

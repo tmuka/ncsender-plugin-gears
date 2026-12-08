@@ -3244,11 +3244,14 @@ if (typeof module !== 'undefined' && module.exports) {
       if (!(sw >= o.bitDiameter - 1e-6)) probs.push('The rack’s Slot Width must be at least the bit’s diameter (' + o.bitDiameter.toFixed(2) + ' mm)');
       else if (sw > b.height - 2 * edge + 1e-9) probs.push('The rack’s slots don’t fit in its bar: narrower slots, or a taller Rack Height (' + (sw + 2 * edge).toFixed(2) + ' mm or more)');
       else if (!(len > sw + 1e-6)) probs.push('The rack’s Slot Length must be more than its Slot Width');
-      else if (len > b.length / 2 - 2 * edge + 1e-9) probs.push('The rack’s Slot Length is more than half the rack: at most ' + (Math.floor((b.length / 2 - 2 * edge) * 100) / 100).toFixed(2) + ' mm, or a longer rack');
+      else if (len > b.length / 2 - 2 * edge + 1e-9) probs.push(sl.length > 0 ? 'The rack’s Slot Length is more than half the rack: at most ' + (Math.floor((b.length / 2 - 2 * edge) * 100) / 100).toFixed(2) + ' mm, or a longer rack'
+        : 'The rack is too short for pin slots: more Rack Teeth, or no Pin Slots');
       else {
         var slots = [0.25, 0.75].map(function (f, i) { return { label: 'Rack slot ' + (i + 1), diameter: sw, length: len, shape: 'slot', dx: f * b.length, dy: b.root - b.height / 2 }; });
         var hit = out.some(function (q) { return slots.some(function (t) { return Math.abs(q.dx - t.dx) < len / 2 + q.diameter / 2 + edge; }); });
-        if (hit) probs.push('The rack’s screw holes land on its slots: no Rack Screw Holes, or 1 (in the middle)');
+        // One screw hole in the middle fits when the slots leave room round it.
+        var oneFits = b.length / 4 - len / 2 >= d / 2 + edge - 1e-9;
+        if (hit) probs.push('The rack’s screw holes land on its slots: no Rack Screw Holes' + (oneFits ? ', or 1 (in the middle)' : ', or shorter slots'));
         else out = out.concat(slots);
       }
     }
@@ -3891,7 +3894,7 @@ if (typeof module !== 'undefined' && module.exports) {
       // Stock size: only checked when it's set (Auto takes the machine's travel).
       if (/^gr-stock-[wh]$/.test(id) && !$('gr-stock-on').checked) return;
       // Pin slots: only checked on a rack with them on.
-      if (/^gr-slot-[wl]$/.test(id) && !(isRack() && $('gr-slots-on').checked)) return;
+      if (/^gr-slot-[wl]$/.test(id) && !(isRack() && $('gr-slots-on').checked && $('gr-job').value !== 'A')) return;
       // Named as the menus on their labels say: Gear A Spokes, Gear A D Bore...
       var nm = f[3], km = /^gr-(holes|bore)-([ab])$/.exec(id);
       var sp = isRack() ? 'Rack' : isRing() ? 'Ring' : null;
@@ -6006,6 +6009,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if ((m = /^Gear ([AB])’s Key Depth/.exec(t))) return 'gr-keyd-' + m[1].toLowerCase();
     if (/Center Distance/.test(t)) return 'gr-cd';
     if (/^The rack’s screw holes land on its slots/.test(t)) return 'gr-holes-b';
+    if (/^The rack is too short for pin slots/.test(t)) return 'gr-teeth-b';
     if (/^The rack’s (Slot Width|slots don)/.test(t)) return 'gr-slot-w';
     if (/^The rack’s Slot Length/.test(t)) return 'gr-slot-l';
     if (/^The (rack|ring)’s screw holes/.test(t)) return 'gr-bore-b';
